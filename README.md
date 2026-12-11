@@ -9,83 +9,105 @@ Sistema web (um único `index.html`) para alunos e professores: check-in/check-o
 | **Administrador** | E-mail e senha | Existir o documento `admins/{uid}` no Firestore |
 | **Aluno** | Usuário e senha | Existir o documento `alunos/{uid}` (o ID é o uid do aluno) |
 
-- O aluno digita só o usuário (ex.: `maria.silva`). Por baixo, o Firebase Auth usa um e-mail interno `maria.silva@alunos.mr-academia-c2c59.firebaseapp.com`. Esse endereço nunca aparece na tela e nunca recebe mensagens.
+- O aluno digita só o usuário (ex.: `maria.silva`). Por baixo, o Firebase Auth usa um e-mail interno `maria.silva@alunos.<ID-DO-PROJETO>.firebaseapp.com`. Esse endereço nunca aparece na tela e nunca recebe mensagens.
 - **Nenhuma senha fica no Firestore nem no navegador.** O Firebase Auth cuida das senhas.
 - Só o administrador cadastra alunos, pela tela Home ou pelo botão "+ Novo Aluno".
 - O aluno pode trocar a própria senha na Área do Aluno.
 - Para o administrador trocar o usuário ou redefinir a senha de um aluno, é preciso publicar a Cloud Function `definirCredenciaisAluno` (passo 5).
 
-## Passo a passo para colocar no ar
+## Passo a passo: projeto Firebase novo, hospedado no Firebase Hosting
 
-Faça os passos na ordem. **Os passos 1 a 4 precisam ser feitos juntos**: a versão nova do site não funciona com os dados antigos e vice-versa.
+O site passa a ter endereço próprio (`https://<ID-DO-PROJETO>.web.app`). Os dados do projeto antigo são copiados para o novo, e o projeto antigo não é alterado.
 
-### 0. Backup
+### 1. Criar o projeto (Console do Firebase, com a conta nova)
+1. Em [console.firebase.google.com](https://console.firebase.google.com), clique em **Adicionar projeto**, dê um nome e crie. O Google Analytics pode ficar desativado. Anote o **ID do projeto**.
+2. Na página do projeto, clique no ícone **`</>`** (Web), dê um apelido, marque **"Configurar o Firebase Hosting"** e registre. Copie o bloco `firebaseConfig`.
+3. Abra **Authentication**, clique em **Vamos começar**, depois em **E-mail/senha**, e ative.
+4. Abra **Firestore Database**, clique em **Criar banco de dados**, escolha o local `southamerica-east1 (São Paulo)` e o **modo de produção**. O local não pode ser trocado depois.
+5. Em **Authentication → Users → Adicionar usuário**, crie a sua conta de administrador e copie o **UID**.
+6. Em **Firestore**, clique em **Iniciar coleção** com o nome `admins`. O **ID do documento** é o UID copiado. Adicione um campo `nome` com o seu nome e salve.
 
-No [Console do Firebase](https://console.firebase.google.com/project/mr-academia-c2c59/firestore), exporte o Firestore ou, no mínimo, anote os alunos cadastrados.
+### 2. Colocar a configuração nova no código
+No `index.html`, substitua o bloco `const firebaseConfig = { ... }` pelo bloco copiado no passo 1.2. Nada mais precisa mudar, porque o domínio interno dos alunos é calculado a partir do `projectId`.
 
-### 1. Ative o login por e-mail/senha
-
-Console → **Authentication → Sign-in method**:
-- **E-mail/senha**: ativado.
-- **Anônimo**: pode **desativar**, porque não é mais usado.
-
-Em **Authentication → Settings → User actions**, desmarque **"Enable create (sign-up)"**, se a opção estiver disponível no seu plano. Assim ninguém cria conta por fora do sistema. Mesmo sem isso, as regras do passo 3 impedem que uma conta desconhecida veja qualquer dado.
-
-### 2. Crie o seu documento de administrador
-
-1. Em **Authentication → Users**, copie o **UID** da sua conta de administrador. Se ainda não existir, crie a conta com **Add user**.
-2. Em **Firestore**, crie a coleção `admins` com um documento cujo **ID é esse UID**. O documento pode ficar vazio ou ter um campo `nome`.
-
-Repita para cada professor que deve ter acesso de administrador.
-
-### 3. Publique as regras do Firestore
-
-Escolha uma das formas:
-- **Pelo console:** Firestore → **Regras** → cole o conteúdo de [`firestore.rules`](firestore.rules) → **Publicar**.
-- **Pela linha de comando** (instale com `npm install -g firebase-tools` e faça `firebase login`), na raiz deste repositório:
-  ```bash
-  firebase deploy --only firestore:rules
-  ```
-
-### 4. Migre os alunos já cadastrados
-
-Os alunos antigos têm a senha gravada no Firestore e não têm login no Firebase Auth. O script [`scripts/migrar-alunos.js`](scripts/migrar-alunos.js) cria o login de cada um **com o mesmo usuário e a mesma senha**, move a ficha (com acessos, avaliações e pagamentos) para o novo ID e apaga o campo `senha`.
-
-1. Console → ⚙️ **Configurações do projeto → Contas de serviço → Gerar nova chave privada**. Salve o arquivo **fora** deste repositório e nunca o envie ao GitHub.
-2. Rode:
+### 3. Preparar o seu computador (uma vez)
+1. Instale o [Node.js LTS](https://nodejs.org).
+2. Num terminal:
    ```bash
-   cd scripts
-   npm install
-   export GOOGLE_APPLICATION_CREDENTIALS=/caminho/para/chave.json
-   node migrar-alunos.js            # simulação: só mostra o que faria
-   node migrar-alunos.js --executar # aplica
+   npm install -g firebase-tools
    ```
-3. O script lista em **PENDENTES** os alunos que precisam de ajuste manual:
-   - **Senha com menos de 6 caracteres:** o Firebase Auth não aceita. Troque o campo `senha` desse aluno no console por uma de 6 ou mais caracteres, rode de novo e avise o aluno.
-   - **Usuário com espaço, acento ou maiúscula:** corrija o campo `usuario` (só `a-z`, `0-9`, `.`, `-` e `_`) e rode de novo.
-   - **Usuário repetido:** troque o usuário de um dos alunos.
+   ```bash
+   firebase login
+   ```
+   Faça login com a **conta nova**.
+3. Baixe este repositório: no GitHub, clique em **Code → Download ZIP** e descompacte.
 
-   Pode rodar o script quantas vezes quiser: o que já foi migrado é ignorado.
-4. Depois, apague o arquivo da chave privada.
+### 4. Copiar os alunos do projeto antigo
+1. Baixe a **chave de conta de serviço** de cada projeto: **⚙️ Configurações do projeto → Contas de serviço → Gerar nova chave privada**.
+   - No projeto **antigo**, logado com a conta antiga, salve como `antigo.json`.
+   - No projeto **novo**, logado com a conta nova, salve como `novo.json`.
 
-### 5. (Opcional) Publique a Cloud Function de credenciais
+   Salve fora da pasta do repositório e nunca envie esses arquivos ao GitHub.
+2. Na pasta `scripts`:
+   ```bash
+   npm install
+   ```
+   ```bash
+   node migrar-alunos.js --chave-origem=/caminho/antigo.json --chave-destino=/caminho/novo.json
+   ```
+   Isso é só uma **simulação**. Se estiver tudo certo, rode de novo com `--executar` no final.
+3. Alunos listados em **PENDENTES** precisam de ajuste no projeto **antigo**:
+   - senha com menos de 6 caracteres;
+   - usuário com espaço ou acento;
+   - usuário repetido.
 
-Necessária só para o administrador **trocar o usuário ou redefinir a senha** de um aluno pela aba "Perfil & Senha". Cadastro, login e troca de senha pelo próprio aluno funcionam sem ela.
+   Corrija e rode de novo. O que já foi copiado é ignorado.
+4. Apague os dois arquivos de chave.
 
-> Cloud Functions exigem o plano **Blaze** (pago por uso). Para um uso como este, o custo costuma ficar dentro da cota gratuita.
-
+### 5. Publicar as regras e o site
+Na raiz do repositório:
 ```bash
-cd functions && npm install && cd ..
-firebase deploy --only functions
+firebase deploy --only firestore:rules,hosting --project <ID-DO-PROJETO>
+```
+O site fica no ar em `https://<ID-DO-PROJETO>.web.app`.
+
+### 6. Testar
+- Entre como administrador.
+- Numa janela anônima, entre como um aluno com o usuário e a senha de antes.
+- Faça um check-in.
+
+### 7. Trocar o link no Google Sites e desligar o antigo
+1. No Google Sites, troque o bloco incorporado por um **botão** ("Acessar o sistema") com o link `https://<ID-DO-PROJETO>.web.app`. Publique o site.
+2. **Desligue o projeto antigo**, que ainda guarda as senhas em texto puro. No console do projeto antigo, em **Firestore → Regras**, publique:
+   ```
+   rules_version = '2';
+   service cloud.firestore {
+     match /databases/{database}/documents {
+       match /{document=**} { allow read, write: if false; }
+     }
+   }
+   ```
+   Depois de algumas semanas com o sistema novo funcionando, exclua o projeto antigo (**Configurações do projeto → Excluir projeto**).
+
+### 8. (Opcional) Cloud Function de credenciais
+Permite que o administrador troque o usuário ou redefina a senha de um aluno. Exige o plano **Blaze**.
+```bash
+cd functions
+```
+```bash
+npm install
+```
+```bash
+cd ..
+```
+```bash
+firebase deploy --only functions --project <ID-DO-PROJETO>
 ```
 
-Sem a função publicada, o painel avisa que ela não está disponível. Como alternativa, o administrador pode excluir o aluno em **Authentication → Users** e cadastrá-lo de novo pelo sistema, mas isso cria uma ficha nova, sem o histórico.
-
-### 6. Publique o site
-
-Envie o `index.html` atualizado para onde o site já está hospedado, ou use o Firebase Hosting:
+### Atualizações futuras
+Depois de alterar o `index.html`, publique de novo:
 ```bash
-firebase deploy --only hosting
+firebase deploy --only hosting --project <ID-DO-PROJETO>
 ```
 
 ## Estrutura
@@ -98,6 +120,6 @@ functions/              Cloud Function definirCredenciaisAluno
 scripts/migrar-alunos.js  migração única dos alunos antigos
 ```
 
-## Constantes que precisam ficar iguais
+## Domínio interno dos alunos
 
-O domínio do e-mail interno dos alunos (`alunos.mr-academia-c2c59.firebaseapp.com`) aparece em três lugares: `index.html` (`STUDENT_EMAIL_DOMAIN`), `functions/index.js` e `scripts/migrar-alunos.js`. Se mudar em um, mude nos três.
+O e-mail interno dos alunos é `<usuario>@alunos.<ID-DO-PROJETO>.firebaseapp.com`. O `index.html`, a Cloud Function e o script de migração calculam esse domínio sozinhos a partir do ID do projeto, então não há nada para manter sincronizado.

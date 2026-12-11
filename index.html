@@ -899,6 +899,8 @@
 
   <!-- ==================== LÓGICA JAVASCRIPT + FIREBASE ==================== -->
   <script>
+    // Configuração do projeto Firebase. Ao trocar de projeto, substitua este bloco inteiro
+    // pelo que aparece em Configurações do projeto > Seus apps > Configuração do SDK.
     const firebaseConfig = {
       apiKey: "AIzaSyA4VEZgn75wUqEkLi2TvN5esTpje802-FU",
       authDomain: "mr-academia-c2c59.firebaseapp.com",
@@ -932,7 +934,7 @@
 
     // Alunos entram só com usuário e senha. Por baixo, o Firebase Auth usa um e-mail interno
     // derivado do usuário (nunca exibido nem usado para enviar mensagens).
-    const STUDENT_EMAIL_DOMAIN = "alunos.mr-academia-c2c59.firebaseapp.com";
+    const STUDENT_EMAIL_DOMAIN = `alunos.${firebaseConfig.projectId}.firebaseapp.com`;
     const USERNAME_RE = /^[a-z0-9._-]{3,40}$/;
     const MIN_PASSWORD = 6;
     const FUNCTIONS_REGION = "southamerica-east1";

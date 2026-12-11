@@ -6,8 +6,10 @@ const admin = require("firebase-admin");
 
 admin.initializeApp();
 
-// Precisa ser igual ao STUDENT_EMAIL_DOMAIN do index.html.
-const STUDENT_EMAIL_DOMAIN = "alunos.mr-academia-c2c59.firebaseapp.com";
+// Mesmo domínio do index.html: "alunos." + projectId + ".firebaseapp.com"
+const PROJECT_ID = process.env.GCLOUD_PROJECT
+  || JSON.parse(process.env.FIREBASE_CONFIG || "{}").projectId;
+const STUDENT_EMAIL_DOMAIN = `alunos.${PROJECT_ID}.firebaseapp.com`;
 const USERNAME_RE = /^[a-z0-9._-]{3,40}$/;
 const MIN_PASSWORD = 6;
 
