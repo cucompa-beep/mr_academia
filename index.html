@@ -1505,7 +1505,13 @@
           "functions/permission-denied": "Sua conta não tem permissão de administrador.",
           "functions/invalid-argument": err.message
         };
-        alert(msgs[err.code] || "Não foi possível atualizar o acesso: " + (err.message || err.code));
+        // Função não publicada: o navegador recebe erro de CORS e o SDK reporta "internal".
+        const naoPublicada = err.code === "functions/internal" && String(err.message).toLowerCase() === "internal";
+        if (naoPublicada || err.code === "functions/unavailable") {
+          alert("A troca de usuário/senha pelo administrador ainda não está ativada (a Cloud Function não foi publicada). O próprio aluno pode trocar a senha na Área do Aluno.");
+        } else {
+          alert(msgs[err.code] || "Não foi possível atualizar o acesso: " + (err.message || err.code));
+        }
       } finally {
         btn.disabled = false;
       }
