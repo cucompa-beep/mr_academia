@@ -10,6 +10,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-functions-compat.js"></script>
 
   <script>
     tailwind.config = {
@@ -135,7 +136,7 @@
         </div>
         <label class="flex items-center gap-2 text-xs text-slate-600 select-none cursor-pointer">
           <input type="checkbox" id="student-auto-login" checked class="rounded border-slate-300 text-orange focus:ring-orange" />
-          <span>Autenticar automaticamente neste dispositivo</span>
+          <span>Manter conectado neste dispositivo</span>
         </label>
         <div id="student-login-error" class="hidden text-xs text-red-600 font-semibold bg-red-50 p-2.5 rounded-lg border border-red-200"></div>
         <button type="submit" id="btn-student-login"
@@ -143,39 +144,9 @@
           Acessar Área do Aluno
         </button>
 
-        <div class="pt-2 border-t border-slate-100 text-center">
-          <button type="button" onclick="toggleQuickRegisterOnLogin()"
-            class="text-xs font-extrabold text-navy hover:text-orange transition cursor-pointer">
-            + Cadastrar Novo Aluno direto aqui
-          </button>
-        </div>
-      </form>
-
-      <!-- Cadastro Rápido Direto na Tela Inicial de Entrada -->
-      <form id="quick-register-login-form" class="hidden space-y-3 mt-4 pt-4 border-t border-slate-200">
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-extrabold uppercase text-orange">Novo Aluno (Cadastro Rápido)</span>
-          <button type="button" onclick="toggleQuickRegisterOnLogin(false)" class="text-xs font-bold text-slate-400 hover:text-slate-700 cursor-pointer">Fechar</button>
-        </div>
-        <input type="text" id="ql-name" required placeholder="Nome completo *"
-          class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
-        <div class="grid grid-cols-2 gap-2">
-          <input type="text" id="ql-username" required autocapitalize="none" spellcheck="false" placeholder="Usuário (ex: maria.silva) *"
-            class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
-          <input type="text" id="ql-password" required placeholder="Senha *"
-            class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
-        </div>
-        <div class="grid grid-cols-2 gap-2">
-          <input type="number" step="0.01" id="ql-height" required placeholder="Altura (ex: 1.70) *"
-            class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
-          <input type="text" id="ql-phone" placeholder="WhatsApp (opcional)"
-            class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
-        </div>
-        <div id="ql-error" class="hidden text-xs text-red-600 font-semibold bg-red-50 p-2 rounded-lg border border-red-200"></div>
-        <button type="submit" id="btn-ql-submit"
-          class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs uppercase tracking-wider shadow transition cursor-pointer">
-          Cadastrar e Entrar como Aluno
-        </button>
+        <p class="pt-2 border-t border-slate-100 text-center text-[11px] text-slate-500">
+          Ainda não tem acesso? Peça seu usuário e senha ao professor.
+        </p>
       </form>
 
       <!-- Formulário de Login do Administrador -->
@@ -255,7 +226,7 @@
       <!-- Faixa de Identificação do Aluno Logado -->
       <div id="student-logged-banner" class="hidden px-4 py-2 bg-navy-dark text-xs text-slate-200 flex items-center justify-between">
         <span>Aluno conectado: <strong id="student-logged-name-label" class="text-orange"></strong></span>
-        <span class="text-[11px] text-slate-300">Autenticação automática ativa</span>
+        <span class="text-[11px] text-slate-300">Sessão protegida</span>
       </div>
     </header>
 
@@ -324,7 +295,7 @@
             </div>
             <div>
               <label class="block text-[11px] font-bold text-navy mb-1">Senha *</label>
-              <input type="text" id="home-st-password" required placeholder="Ex: 123456"
+              <input type="password" id="home-st-password" required minlength="6" autocomplete="new-password" placeholder="Mínimo 6 caracteres"
                 class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm" />
             </div>
             <div>
@@ -481,6 +452,21 @@
           <h3 class="text-xs font-extrabold uppercase text-navy mb-2">Histórico de Check-in / Check-out</h3>
           <div id="student-access-history" class="overflow-x-auto rounded-xl border border-slate-200"></div>
         </div>
+
+        <div id="student-password-card" class="hidden bg-white rounded-2xl p-4 card-shadow">
+          <h3 class="text-xs font-extrabold uppercase text-navy mb-2">Alterar Minha Senha</h3>
+          <form id="form-student-password" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 items-end">
+            <div>
+              <label for="sp-current" class="block text-[11px] font-bold text-navy mb-1">Senha atual</label>
+              <input type="password" id="sp-current" required autocomplete="current-password" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            </div>
+            <div>
+              <label for="sp-new" class="block text-[11px] font-bold text-navy mb-1">Nova senha (mín. 6)</label>
+              <input type="password" id="sp-new" required minlength="6" autocomplete="new-password" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            </div>
+            <button type="submit" class="py-2.5 px-4 rounded-xl bg-navy hover:bg-navy-dark text-white text-xs font-bold cursor-pointer">Alterar Senha</button>
+          </form>
+        </div>
       </section>
 
       <!-- ==================== ABA 3: AVALIAÇÕES & COMPARATIVO ==================== -->
@@ -531,22 +517,23 @@
           <div id="profile-details-box" class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm"></div>
 
           <form id="form-update-credentials" class="mt-5 pt-4 border-t border-slate-200 space-y-3">
-            <h3 class="text-xs font-extrabold uppercase text-orange">Usuário e Senha do Aluno (Sem e-mail)</h3>
+            <h3 class="text-xs font-extrabold uppercase text-orange">Alterar Usuário ou Redefinir Senha do Aluno</h3>
+            <p class="text-[11px] text-slate-500">A senha atual não é exibida (fica protegida no Firebase Auth). Preencha só o que deseja alterar. Requer a Cloud Function <code>definirCredenciaisAluno</code> publicada (veja o README).</p>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label class="block text-xs font-bold text-navy mb-1">Usuário de Login *</label>
-                <input type="text" id="edit-st-username" required autocapitalize="none" spellcheck="false"
+                <label class="block text-xs font-bold text-navy mb-1">Usuário de Login</label>
+                <input type="text" id="edit-st-username" autocapitalize="none" spellcheck="false"
                   placeholder="Ex: joao.silva" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
               </div>
               <div>
-                <label class="block text-xs font-bold text-navy mb-1">Senha de Acesso *</label>
-                <input type="text" id="edit-st-password" required placeholder="Senha do aluno"
+                <label class="block text-xs font-bold text-navy mb-1">Nova Senha</label>
+                <input type="password" id="edit-st-password" minlength="6" autocomplete="new-password" placeholder="Deixe em branco para manter"
                   class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
               </div>
             </div>
             <button type="submit"
               class="bg-navy hover:bg-navy-dark text-white text-xs font-bold px-5 py-2.5 rounded-xl transition cursor-pointer">
-              Atualizar Usuário e Senha
+              Salvar Alterações de Acesso
             </button>
           </form>
         </div>
@@ -753,7 +740,7 @@
             </div>
             <div>
               <label class="block text-[11px] font-bold text-navy mb-1">Senha *</label>
-              <input type="text" id="st-password" required placeholder="Ex: 123456" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm" />
+              <input type="password" id="st-password" required minlength="6" autocomplete="new-password" placeholder="Mínimo 6 caracteres" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm" />
             </div>
           </div>
         </div>
@@ -943,8 +930,18 @@
     let loggedStudentAccount = null;
     let isStudentViewMode = false;
 
-    const STUDENT_SESSION_KEY = "mr_student_session_v1";
-    const STUDENT_AUTO_KEY = "mr_student_autologin_v1";
+    // Alunos entram só com usuário e senha. Por baixo, o Firebase Auth usa um e-mail interno
+    // derivado do usuário (nunca exibido nem usado para enviar mensagens).
+    const STUDENT_EMAIL_DOMAIN = "alunos.mr-academia-c2c59.firebaseapp.com";
+    const USERNAME_RE = /^[a-z0-9._-]{3,40}$/;
+    const MIN_PASSWORD = 6;
+    const FUNCTIONS_REGION = "southamerica-east1";
+    const studentEmail = u => `${normUser(u)}@${STUDENT_EMAIL_DOMAIN}`;
+
+    // Remove credenciais que a versão anterior deixava salvas no navegador.
+    ["mr_student_session_v1", "mr_student_autologin_v1"].forEach(k => {
+      try { localStorage.removeItem(k); sessionStorage.removeItem(k); } catch (_) {}
+    });
 
     const ALL_MENU_ITEMS = [
       { title: "Área do Aluno", sub: "Resultados, evolução e check-out", icon: "🎓", action: () => switchTab("aluno") },
@@ -959,14 +956,6 @@
       { title: "Contato", sub: "Fale conosco", icon: "📞", action: () => openModuleInfo("Contato", "Canais oficiais de contato, WhatsApp e localização do MR - Centro de Desenvolvimento e Aperfeiçoamento Motor.") }
     ];
 
-    function toggleQuickRegisterOnLogin(forceState) {
-      const form = document.getElementById("quick-register-login-form");
-      if (!form) return;
-      const shouldShow = typeof forceState === "boolean" ? forceState : form.classList.contains("hidden");
-      form.classList.toggle("hidden", !shouldShow);
-      document.getElementById("ql-error")?.classList.add("hidden");
-    }
-
     function setLoginMode(mode) {
       const isStudent = mode === "student";
       const stForm = document.getElementById("student-login-form");
@@ -978,7 +967,6 @@
 
       stForm.classList.toggle("hidden", !isStudent);
       adForm.classList.toggle("hidden", isStudent);
-      if (!isStudent) toggleQuickRegisterOnLogin(false);
 
       document.getElementById("student-login-error")?.classList.add("hidden");
       document.getElementById("login-error")?.classList.add("hidden");
@@ -999,6 +987,10 @@
 
     function nowTimeBR() {
       return new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+    }
+
+    function fmtNum(v, digits = 1) {
+      return (Number(v) || 0).toFixed(digits).replace(".", ",");
     }
 
     function formatCurrencyBRL(v) {
@@ -1038,49 +1030,116 @@
       document.getElementById("btn-toggle-pay-status").classList.toggle("hidden", !isAdmin);
       document.getElementById("form-new-payment").classList.toggle("hidden", !isAdmin);
       document.getElementById("rep-scope-wrap").classList.toggle("hidden", !isAdmin);
+      document.getElementById("student-password-card").classList.toggle("hidden", authRole !== "student");
       if (!isAdmin) document.getElementById("rep-scope").value = "selected";
     }
 
-    async function tryAutoStudentAuth() {
-      const rawAuto = localStorage.getItem(STUDENT_AUTO_KEY) || sessionStorage.getItem(STUDENT_SESSION_KEY);
-      if (!rawAuto) return false;
-      try {
-        const parsed = JSON.parse(rawAuto);
-        if (!parsed || !parsed.id) return false;
-        await enterAsStudent(parsed, true);
-        return true;
-      } catch (e) {
-        localStorage.removeItem(STUDENT_AUTO_KEY);
-        sessionStorage.removeItem(STUDENT_SESSION_KEY);
-        return false;
+    // ==================== AUTENTICAÇÃO (Firebase Auth para admin e aluno) ====================
+    // O papel vem do banco: admins/{uid} => administrador; alunos/{uid} => aluno.
+    // Nenhuma senha é gravada no Firestore nem no navegador.
+
+    let authFlowId = 0;
+    let pendingLoginError = null;
+
+    function showLoginScreen() {
+      document.getElementById("login-screen").classList.remove("hidden");
+      document.getElementById("app-shell").classList.add("hidden");
+      stopIdleTimer();
+      clearSessionData();
+      if (pendingLoginError) {
+        setLoginMode(pendingLoginError.mode);
+        const box = document.getElementById(pendingLoginError.mode === "admin" ? "login-error" : "student-login-error");
+        box.textContent = pendingLoginError.msg;
+        box.classList.remove("hidden");
+        pendingLoginError = null;
       }
     }
 
+    function isStudentAuthEmail(email) {
+      return String(email || "").toLowerCase().endsWith("@" + STUDENT_EMAIL_DOMAIN);
+    }
+
+    async function rejectSession(user, msg) {
+      pendingLoginError = { mode: isStudentAuthEmail(user?.email) ? "student" : "admin", msg };
+      await auth.signOut().catch(() => {});
+    }
+
     auth.onAuthStateChanged(async (user) => {
-      if (user && !user.isAnonymous) {
-        authRole = "admin";
-        loggedStudentAccount = null;
-        sessionStorage.removeItem(STUDENT_SESSION_KEY);
-        document.getElementById("login-screen").classList.add("hidden");
-        document.getElementById("app-shell").classList.remove("hidden");
-        document.getElementById("prof-email-display").textContent = "Admin: " + user.email;
-        document.getElementById("pay-date").value = todayISO();
-        applyRolePermissionsUI();
-        renderFullMenu();
-        startIdleTimer();
-        await loadStudents();
-        switchTab("home");
-      } else {
-        if (authRole === "student" && loggedStudentAccount) return;
-        const autoLogged = await tryAutoStudentAuth();
-        if (!autoLogged) {
-          document.getElementById("login-screen").classList.remove("hidden");
-          document.getElementById("app-shell").classList.add("hidden");
-          stopIdleTimer();
-          clearSessionData();
+      const flow = ++authFlowId;
+
+      if (!user) {
+        showLoginScreen();
+        return;
+      }
+
+      // Sessões anônimas da versão antiga não têm mais acesso a nada.
+      if (user.isAnonymous) {
+        await auth.signOut().catch(() => {});
+        return;
+      }
+
+      try {
+        const adminSnap = await db.collection("admins").doc(user.uid).get();
+        if (flow !== authFlowId) return;
+        if (adminSnap.exists) {
+          await enterAsAdmin(user);
+          return;
         }
+
+        const alunoSnap = await db.collection("alunos").doc(user.uid).get();
+        if (flow !== authFlowId) return;
+        if (alunoSnap.exists) {
+          await enterAsStudent({ id: alunoSnap.id, ...alunoSnap.data() });
+          return;
+        }
+
+        await rejectSession(user, "Esta conta não tem permissão de acesso ao sistema.");
+      } catch (err) {
+        console.error("Erro ao verificar permissões:", err);
+        if (flow !== authFlowId) return;
+        await rejectSession(user, "Não foi possível verificar suas permissões. Verifique a conexão e tente novamente.");
       }
     });
+
+    async function enterAsAdmin(user) {
+      authRole = "admin";
+      loggedStudentAccount = null;
+      isStudentViewMode = false;
+      document.getElementById("login-screen").classList.add("hidden");
+      document.getElementById("app-shell").classList.remove("hidden");
+      document.getElementById("prof-email-display").textContent = "Admin: " + (user.email || "");
+      document.getElementById("pay-date").value = todayISO();
+      applyRolePermissionsUI();
+      renderFullMenu();
+      startIdleTimer();
+      await loadStudents();
+      switchTab("home");
+    }
+
+    async function enterAsStudent(studentData) {
+      authRole = "student";
+      isStudentViewMode = true;
+      loggedStudentAccount = studentData;
+      studentsList = [studentData];
+      currentStudentId = studentData.id;
+
+      document.getElementById("login-screen").classList.add("hidden");
+      document.getElementById("app-shell").classList.remove("hidden");
+      document.getElementById("prof-email-display").textContent = "Área do Aluno • @" + (studentData.usuario || "");
+      document.getElementById("student-logged-name-label").textContent = studentData.nome || "";
+
+      applyRolePermissionsUI();
+      renderFullMenu();
+      startIdleTimer();
+      await selectStudent(studentData.id);
+      switchTab("aluno");
+    }
+
+    const AUTH_ERROR_MSGS = {
+      "auth/too-many-requests": "Muitas tentativas. Aguarde alguns minutos e tente novamente.",
+      "auth/network-request-failed": "Sem conexão com a internet. Verifique sua rede.",
+      "auth/user-disabled": "Este acesso foi desativado. Fale com o professor."
+    };
 
     document.getElementById("login-form").addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -1094,15 +1153,10 @@
       btn.textContent = "Autenticando...";
 
       try {
-        sessionStorage.removeItem(STUDENT_SESSION_KEY);
-        localStorage.removeItem(STUDENT_AUTO_KEY);
+        await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
         await auth.signInWithEmailAndPassword(email, pass);
       } catch (err) {
-        const msgs = {
-          "auth/too-many-requests": "Muitas tentativas. Aguarde alguns minutos e tente novamente.",
-          "auth/network-request-failed": "Sem conexão com a internet. Verifique sua rede."
-        };
-        errBox.textContent = msgs[err.code] || "E-mail ou senha inválidos.";
+        errBox.textContent = AUTH_ERROR_MSGS[err.code] || "E-mail ou senha inválidos.";
         errBox.classList.remove("hidden");
       } finally {
         btn.disabled = false;
@@ -1112,15 +1166,20 @@
 
     document.getElementById("student-login-form").addEventListener("submit", async (e) => {
       e.preventDefault();
-      const usuarioDigitado = normUser(document.getElementById("student-login-user").value);
-      const senhaDigitada = document.getElementById("student-login-password").value.trim();
-      const autoLogin = document.getElementById("student-auto-login")?.checked ?? true;
+      const usuario = normUser(document.getElementById("student-login-user").value);
+      const senha = document.getElementById("student-login-password").value.trim();
+      const keepLogged = document.getElementById("student-auto-login")?.checked ?? true;
       const errBox = document.getElementById("student-login-error");
       const btn = document.getElementById("btn-student-login");
 
       errBox.classList.add("hidden");
-      if (!usuarioDigitado || !senhaDigitada) {
+      if (!usuario || !senha) {
         errBox.textContent = "Informe seu usuário e senha.";
+        errBox.classList.remove("hidden");
+        return;
+      }
+      if (!USERNAME_RE.test(usuario)) {
+        errBox.textContent = "Usuário ou senha inválidos.";
         errBox.classList.remove("hidden");
         return;
       }
@@ -1129,41 +1188,12 @@
       btn.textContent = "Entrando...";
 
       try {
-        if (!auth.currentUser) {
-          try { await auth.signInAnonymously(); } catch (_) {}
-        }
-
-        const snap = await db.collection("alunos").where("usuario", "==", usuarioDigitado).limit(1).get();
-        if (snap.empty) {
-          errBox.textContent = "Usuário ou senha inválidos.";
-          errBox.classList.remove("hidden");
-          return;
-        }
-
-        const doc = snap.docs[0];
-        const studentData = { id: doc.id, ...doc.data() };
-        if (String(studentData.senha || "").trim() !== senhaDigitada) {
-          errBox.textContent = "Usuário ou senha inválidos.";
-          errBox.classList.remove("hidden");
-          return;
-        }
-
-        const sessionPayload = JSON.stringify({
-          id: studentData.id,
-          usuario: usuarioDigitado,
-          senha: senhaDigitada
-        });
-        sessionStorage.setItem(STUDENT_SESSION_KEY, sessionPayload);
-        if (autoLogin) {
-          localStorage.setItem(STUDENT_AUTO_KEY, sessionPayload);
-        } else {
-          localStorage.removeItem(STUDENT_AUTO_KEY);
-        }
-
-        await enterAsStudent(studentData, false);
+        await auth.setPersistence(keepLogged
+          ? firebase.auth.Auth.Persistence.LOCAL
+          : firebase.auth.Auth.Persistence.SESSION);
+        await auth.signInWithEmailAndPassword(studentEmail(usuario), senha);
       } catch (err) {
-        console.error("Erro no login do aluno:", err);
-        errBox.textContent = "Não foi possível validar o acesso. Verifique as permissões do banco ou tente novamente.";
+        errBox.textContent = AUTH_ERROR_MSGS[err.code] || "Usuário ou senha inválidos.";
         errBox.classList.remove("hidden");
       } finally {
         btn.disabled = false;
@@ -1171,122 +1201,41 @@
       }
     });
 
-    document.getElementById("quick-register-login-form").addEventListener("submit", async (e) => {
+    document.getElementById("form-student-password").addEventListener("submit", async (e) => {
       e.preventDefault();
-      const nome = document.getElementById("ql-name").value.trim();
-      const usuario = normUser(document.getElementById("ql-username").value);
-      const senha = document.getElementById("ql-password").value.trim();
-      const altura = parseFloat(document.getElementById("ql-height").value) || 1.70;
-      const telefone = document.getElementById("ql-phone").value.trim();
-      const errBox = document.getElementById("ql-error");
-      const btn = document.getElementById("btn-ql-submit");
+      const user = auth.currentUser;
+      if (!user || authRole !== "student") return;
+      const atual = document.getElementById("sp-current").value.trim();
+      const nova = document.getElementById("sp-new").value.trim();
+      if (nova.length < MIN_PASSWORD) return alert(`A nova senha precisa ter pelo menos ${MIN_PASSWORD} caracteres.`);
 
-      errBox.classList.add("hidden");
-      if (!nome || !usuario || !senha) {
-        errBox.textContent = "Preencha nome, usuário e senha.";
-        errBox.classList.remove("hidden");
-        return;
-      }
-
+      const btn = e.target.querySelector('[type="submit"]');
       btn.disabled = true;
-      btn.textContent = "Cadastrando...";
-
       try {
-        if (!auth.currentUser) {
-          try { await auth.signInAnonymously(); } catch (_) {}
-        }
-
-        const dupSnap = await db.collection("alunos").where("usuario", "==", usuario).limit(1).get();
-        if (!dupSnap.empty) {
-          errBox.textContent = "Este usuário já existe. Escolha outro usuário.";
-          errBox.classList.remove("hidden");
-          return;
-        }
-
-        const novoAluno = {
-          nome,
-          usuario,
-          senha,
-          nascimento: "",
-          sexo: "M",
-          altura,
-          telefone,
-          objetivo: "",
-          statusPagamento: "Em dia",
-          fichaTreino: "",
-          totalAcessos: 0,
-          checkInAberto: false,
-          criadoEm: firebase.firestore.FieldValue.serverTimestamp()
-        };
-
-        const docRef = await db.collection("alunos").add(novoAluno);
-        const created = { id: docRef.id, ...novoAluno };
-        const sessionPayload = JSON.stringify({ id: created.id, usuario, senha });
-        sessionStorage.setItem(STUDENT_SESSION_KEY, sessionPayload);
-        localStorage.setItem(STUDENT_AUTO_KEY, sessionPayload);
+        const cred = firebase.auth.EmailAuthProvider.credential(user.email, atual);
+        await user.reauthenticateWithCredential(cred);
+        await user.updatePassword(nova);
         e.target.reset();
-        toggleQuickRegisterOnLogin(false);
-        await enterAsStudent(created, false);
+        alert("Senha alterada com sucesso!");
       } catch (err) {
         console.error(err);
-        errBox.textContent = "Não foi possível cadastrar: " + (err.code || err.message);
-        errBox.classList.remove("hidden");
+        const msgs = {
+          "auth/wrong-password": "Senha atual incorreta.",
+          "auth/invalid-credential": "Senha atual incorreta.",
+          "auth/invalid-login-credentials": "Senha atual incorreta.",
+          "auth/weak-password": `A nova senha precisa ter pelo menos ${MIN_PASSWORD} caracteres.`
+        };
+        alert(msgs[err.code] || AUTH_ERROR_MSGS[err.code] || "Não foi possível alterar a senha. Tente novamente.");
       } finally {
         btn.disabled = false;
-        btn.textContent = "Cadastrar e Entrar como Aluno";
       }
     });
 
-    async function enterAsStudent(studentRef, fromReload) {
-      if (fromReload) {
-        if (!auth.currentUser) {
-          try { await auth.signInAnonymously(); } catch (_) {}
-        }
-        const doc = await db.collection("alunos").doc(studentRef.id).get();
-        if (!doc.exists) {
-          sessionStorage.removeItem(STUDENT_SESSION_KEY);
-          localStorage.removeItem(STUDENT_AUTO_KEY);
-          return;
-        }
-        const dbData = doc.data();
-        if (studentRef.senha && dbData.senha && String(dbData.senha).trim() !== String(studentRef.senha).trim()) {
-          sessionStorage.removeItem(STUDENT_SESSION_KEY);
-          localStorage.removeItem(STUDENT_AUTO_KEY);
-          return;
-        }
-        studentRef = { id: doc.id, ...dbData };
-      }
-
-      authRole = "student";
-      isStudentViewMode = true;
-      loggedStudentAccount = studentRef;
-      studentsList = [studentRef];
-      currentStudentId = studentRef.id;
-
-      document.getElementById("login-screen").classList.add("hidden");
-      document.getElementById("app-shell").classList.remove("hidden");
-      document.getElementById("prof-email-display").textContent = "Área do Aluno • @" + esc(studentRef.usuario || "");
-      document.getElementById("student-logged-name-label").textContent = studentRef.nome;
-
-      applyRolePermissionsUI();
-      renderFullMenu();
-      startIdleTimer();
-      await selectStudent(studentRef.id);
-      switchTab("aluno");
-    }
-
     async function logoutUser() {
-      sessionStorage.removeItem(STUDENT_SESSION_KEY);
-      localStorage.removeItem(STUDENT_AUTO_KEY);
-      authRole = null;
-      loggedStudentAccount = null;
       if (auth.currentUser) {
         await auth.signOut();
       } else {
-        document.getElementById("login-screen").classList.remove("hidden");
-        document.getElementById("app-shell").classList.add("hidden");
-        stopIdleTimer();
-        clearSessionData();
+        showLoginScreen();
       }
     }
 
@@ -1325,7 +1274,7 @@
         }
 
         select.innerHTML = studentsList.map(st =>
-          `<option value="${st.id}" class="text-slate-800">${esc(st.nome)}${st.usuario ? ` (@${esc(st.usuario)})` : ""}</option>`
+          `<option value="${esc(st.id)}" class="text-slate-800">${esc(st.nome)}${st.usuario ? ` (@${esc(st.usuario)})` : ""}</option>`
         ).join("");
 
         if (!currentStudentId || !studentsList.some(s => s.id === currentStudentId)) {
@@ -1372,7 +1321,7 @@
 
       nameEl.textContent = st.nome;
       credEl.innerHTML = st.usuario
-        ? `Login do aluno: <strong>@${esc(st.usuario)}</strong> • Senha: <strong>${esc(st.senha || "—")}</strong>`
+        ? `Login do aluno: <strong>@${esc(st.usuario)}</strong>`
         : `<span class="text-orange font-bold">Sem usuário/senha de aluno cadastrado</span>`;
 
       profileBox.innerHTML = `
@@ -1385,42 +1334,72 @@
       `;
 
       document.getElementById("edit-st-username").value = st.usuario || "";
-      document.getElementById("edit-st-password").value = st.senha || "";
+      document.getElementById("edit-st-password").value = "";
 
       trainInput.value = st.fichaTreino || "";
       payDue.textContent = "Situação: " + (st.statusPagamento || "Em dia");
       payDue.className = "text-sm font-extrabold mt-0.5 " + (st.statusPagamento === "Pendente" ? "text-red-600" : "text-emerald-600");
     }
 
+    // Instância secundária do Firebase: cria o login do aluno sem derrubar a sessão do admin.
+    let secondaryApp = null;
+    function getSecondaryAuth() {
+      if (!secondaryApp) {
+        secondaryApp = firebase.apps.find(a => a.name === "cadastro-alunos")
+          || firebase.initializeApp(firebaseConfig, "cadastro-alunos");
+      }
+      return secondaryApp.auth();
+    }
+
     async function createStudentRecord({ nome, usuario, senha, nascimento, sexo, altura, telefone, objetivo }) {
+      if (authRole !== "admin") throw new Error("Apenas o administrador pode cadastrar alunos.");
       const cleanUser = normUser(usuario);
       const cleanPass = String(senha || "").trim();
       const cleanName = String(nome || "").trim();
 
       if (!cleanName) throw new Error("Informe o nome do aluno.");
-      if (!cleanUser || !cleanPass) throw new Error("Informe o usuário e a senha do aluno.");
-      if (studentsList.some(s => normUser(s.usuario) === cleanUser)) {
-        throw new Error("Já existe um aluno cadastrado com este usuário.");
+      if (!USERNAME_RE.test(cleanUser)) {
+        throw new Error("Usuário inválido: use de 3 a 40 caracteres entre letras minúsculas, números, ponto, hífen ou sublinhado (sem espaços nem acentos).");
+      }
+      if (cleanPass.length < MIN_PASSWORD) throw new Error(`A senha precisa ter pelo menos ${MIN_PASSWORD} caracteres.`);
+
+      const secAuth = getSecondaryAuth();
+      await secAuth.setPersistence(firebase.auth.Auth.Persistence.NONE);
+
+      let cred;
+      try {
+        cred = await secAuth.createUserWithEmailAndPassword(studentEmail(cleanUser), cleanPass);
+      } catch (err) {
+        if (err.code === "auth/email-already-in-use") throw new Error("Já existe um aluno cadastrado com este usuário.");
+        if (err.code === "auth/weak-password") throw new Error(`A senha precisa ter pelo menos ${MIN_PASSWORD} caracteres.`);
+        throw err;
       }
 
-      const novoAluno = {
-        nome: cleanName,
-        usuario: cleanUser,
-        senha: cleanPass,
-        nascimento: nascimento || "",
-        sexo: sexo || "M",
-        altura: parseFloat(altura) || 1.70,
-        telefone: String(telefone || "").trim(),
-        objetivo: String(objetivo || "").trim(),
-        statusPagamento: "Em dia",
-        fichaTreino: "",
-        totalAcessos: 0,
-        checkInAberto: false,
-        criadoEm: firebase.firestore.FieldValue.serverTimestamp()
-      };
-
-      const docRef = await db.collection("alunos").add(novoAluno);
-      return { id: docRef.id, ...novoAluno };
+      try {
+        const novoAluno = {
+          nome: cleanName,
+          usuario: cleanUser,
+          nascimento: nascimento || "",
+          sexo: sexo || "M",
+          altura: parseFloat(altura) || 1.70,
+          telefone: String(telefone || "").trim(),
+          objetivo: String(objetivo || "").trim(),
+          statusPagamento: "Em dia",
+          fichaTreino: "",
+          totalAcessos: 0,
+          checkInAberto: false,
+          criadoEm: firebase.firestore.FieldValue.serverTimestamp()
+        };
+        // O ID do documento é o uid do aluno: é isso que as regras do Firestore usam.
+        await db.collection("alunos").doc(cred.user.uid).set(novoAluno);
+        return { id: cred.user.uid, ...novoAluno };
+      } catch (err) {
+        // Desfaz o login criado para não deixar uma conta sem ficha.
+        await cred.user.delete().catch(() => {});
+        throw err;
+      } finally {
+        await secAuth.signOut().catch(() => {});
+      }
     }
 
     document.getElementById("form-home-new-student").addEventListener("submit", async (e) => {
@@ -1483,28 +1462,50 @@
     document.getElementById("form-update-credentials").addEventListener("submit", async (e) => {
       e.preventDefault();
       if (authRole !== "admin" || !currentStudentId) return;
+      const st = studentsList.find(s => s.id === currentStudentId);
       const usuario = normUser(document.getElementById("edit-st-username").value);
       const senha = document.getElementById("edit-st-password").value.trim();
 
-      if (!usuario || !senha) return alert("Preencha usuário e senha.");
-      if (studentsList.some(s => s.id !== currentStudentId && normUser(s.usuario) === usuario)) {
-        return alert("Este usuário já está em uso por outro aluno.");
+      const payload = { alunoId: currentStudentId };
+      if (usuario && usuario !== normUser(st?.usuario)) {
+        if (!USERNAME_RE.test(usuario)) {
+          return alert("Usuário inválido: use de 3 a 40 caracteres entre letras minúsculas, números, ponto, hífen ou sublinhado.");
+        }
+        if (studentsList.some(s => s.id !== currentStudentId && normUser(s.usuario) === usuario)) {
+          return alert("Este usuário já está em uso por outro aluno.");
+        }
+        payload.usuario = usuario;
       }
+      if (senha) {
+        if (senha.length < MIN_PASSWORD) return alert(`A senha precisa ter pelo menos ${MIN_PASSWORD} caracteres.`);
+        payload.senha = senha;
+      }
+      if (!payload.usuario && !payload.senha) return alert("Nada para alterar: informe um novo usuário ou uma nova senha.");
 
+      const btn = e.target.querySelector('[type="submit"]');
+      btn.disabled = true;
       try {
-        await db.collection("alunos").doc(currentStudentId).update({ usuario, senha });
-        const st = studentsList.find(s => s.id === currentStudentId);
-        if (st) { st.usuario = usuario; st.senha = senha; }
+        const fn = firebase.app().functions(FUNCTIONS_REGION).httpsCallable("definirCredenciaisAluno");
+        await fn(payload);
+        if (payload.usuario && st) st.usuario = payload.usuario;
         updateStudentUI();
         const select = document.getElementById("global-student-select");
         select.innerHTML = studentsList.map(s =>
-          `<option value="${s.id}" class="text-slate-800">${esc(s.nome)}${s.usuario ? ` (@${esc(s.usuario)})` : ""}</option>`
+          `<option value="${esc(s.id)}" class="text-slate-800">${esc(s.nome)}${s.usuario ? ` (@${esc(s.usuario)})` : ""}</option>`
         ).join("");
         select.value = currentStudentId;
-        alert("Usuário e senha do aluno atualizados!");
+        alert("Acesso do aluno atualizado!");
       } catch (err) {
         console.error(err);
-        alert("Erro ao atualizar credenciais: " + (err.code || err.message));
+        const msgs = {
+          "functions/not-found": "A função de credenciais ainda não foi publicada no Firebase (veja o README).",
+          "functions/already-exists": "Este usuário já está em uso por outro aluno.",
+          "functions/permission-denied": "Sua conta não tem permissão de administrador.",
+          "functions/invalid-argument": err.message
+        };
+        alert(msgs[err.code] || "Não foi possível atualizar o acesso: " + (err.message || err.code));
+      } finally {
+        btn.disabled = false;
       }
     });
 
@@ -1585,7 +1586,7 @@
           await db.collection("alunos").doc(currentStudentId).collection("acessos").add(entryDoc);
           const novoTotal = (st?.totalAcessos || 0) + 1;
           await db.collection("alunos").doc(currentStudentId).update({
-            totalAcessos: novoTotal,
+            totalAcessos: firebase.firestore.FieldValue.increment(1),
             ultimoAcesso: `${nowDate} ${nowTime}`,
             checkInAberto: true
           });
@@ -1657,12 +1658,12 @@
       if (openVisit) {
         presEl.textContent = "Na Academia";
         presEl.className = "text-sm font-extrabold text-orange mt-1";
-        lastEl.textContent = `Entrada: ${formatDateBR(openVisit.data)} às ${esc(openVisit.horaEntrada)}`;
+        lastEl.textContent = `Entrada: ${formatDateBR(openVisit.data)} às ${openVisit.horaEntrada || ""}`;
       } else if (currentAccessLogs.length > 0) {
         const last = currentAccessLogs[0];
         presEl.textContent = "Check-out Realizado";
         presEl.className = "text-sm font-extrabold text-emerald-300 mt-1";
-        lastEl.textContent = `Último: ${formatDateBR(last.data)} (${esc(last.horaEntrada)}–${esc(last.horaSaida || "aberto")})`;
+        lastEl.textContent = `Último: ${formatDateBR(last.data)} (${last.horaEntrada || "—"}–${last.horaSaida || "aberto"})`;
       } else {
         presEl.textContent = "Sem visitas";
         presEl.className = "text-sm font-extrabold text-slate-200 mt-1";
@@ -1683,7 +1684,7 @@
           <td class="py-2 px-3 font-semibold text-navy">${formatDateBR(a.data)}</td>
           <td class="py-2 px-3">${esc(a.horaEntrada || "—")}</td>
           <td class="py-2 px-3">${a.horaSaida ? esc(a.horaSaida) : `<span class="text-orange font-bold">Em aberto</span>`}</td>
-          <td class="py-2 px-3">${a.duracaoMin ? `${esc(a.duracaoMin)} min` : "—"}</td>
+          <td class="py-2 px-3">${a.duracaoMin ? `${Number(a.duracaoMin) || 0} min` : "—"}</td>
           <td class="py-2 px-3 text-slate-500">${esc(a.origem || "Sistema")}</td>
         </tr>
       `).join("");
@@ -1785,6 +1786,15 @@
       }
     }
 
+    document.getElementById("payments-history-table").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-pay-action]");
+      if (!btn) return;
+      const pay = currentPayments.find(p => p.id === btn.dataset.payId);
+      if (!pay) return;
+      if (btn.dataset.payAction === "toggle") toggleSinglePaymentStatus(pay.id, pay.status);
+      else if (btn.dataset.payAction === "delete") deletePaymentEntry(pay.id);
+    });
+
     function renderPaymentsSummary() {
       const paidSum = currentPayments.filter(p => p.status === "Pago").reduce((acc, p) => acc + (Number(p.valor) || 0), 0);
       const pendingSum = currentPayments.filter(p => p.status !== "Pago").reduce((acc, p) => acc + (Number(p.valor) || 0), 0);
@@ -1834,8 +1844,8 @@
                   </td>
                   ${isAdmin ? `
                     <td class="py-2 px-3 text-right whitespace-nowrap no-print">
-                      <button onclick="toggleSinglePaymentStatus('${p.id}', '${esc(p.status)}')" class="text-navy hover:text-orange font-bold mr-2 cursor-pointer" title="Alternar status">↻</button>
-                      <button onclick="deletePaymentEntry('${p.id}')" class="text-red-500 hover:text-red-700 font-bold cursor-pointer" title="Excluir">✕</button>
+                      <button type="button" data-pay-action="toggle" data-pay-id="${esc(p.id)}" class="text-navy hover:text-orange font-bold mr-2 cursor-pointer" title="Alternar status" aria-label="Alternar status do pagamento">↻</button>
+                      <button type="button" data-pay-action="delete" data-pay-id="${esc(p.id)}" class="text-red-500 hover:text-red-700 font-bold cursor-pointer" title="Excluir" aria-label="Excluir pagamento">✕</button>
                     </td>
                   ` : ""}
                 </tr>
@@ -1884,7 +1894,7 @@
       }
 
       nameEl.textContent = st.nome;
-      metaEl.textContent = `Objetivo: ${st.objetivo || "Desenvolvimento motor"} • Altura: ${esc(st.altura) || "—"} m`;
+      metaEl.textContent = `Objetivo: ${st.objetivo || "Desenvolvimento motor"} • Altura: ${st.altura || "—"} m`;
       trainEl.textContent = st.fichaTreino || "Nenhuma ficha de treino cadastrada pelo professor ainda.";
 
       if (currentEvaluations.length > 0) {
@@ -1893,9 +1903,9 @@
         metricsEl.textContent = `${last.peso} kg • IMC ${last.imc || "—"}`;
         evalDateEl.textContent = `Avaliação em ${formatDateBR(last.data)}`;
 
-        const pesoDiff = +(last.peso - first.peso).toFixed(1);
-        const fatDiff = +(last.massaGorda - first.massaGorda).toFixed(1);
-        const leanDiff = +(last.massaMagra - first.massaMagra).toFixed(1);
+        const pesoDiff = +((Number(last.peso) || 0) - (Number(first.peso) || 0)).toFixed(1);
+        const fatDiff = +((Number(last.massaGorda) || 0) - (Number(first.massaGorda) || 0)).toFixed(1);
+        const leanDiff = +((Number(last.massaMagra) || 0) - (Number(first.massaMagra) || 0)).toFixed(1);
 
         resSummary.innerHTML = `
           <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
@@ -1904,11 +1914,11 @@
           </div>
           <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
             <div class="text-[10px] font-bold uppercase text-slate-400">Massa Gorda Atual / Evolução</div>
-            <div class="text-sm font-extrabold text-navy mt-0.5">${last.massaGorda}% (${fatDiff > 0 ? "+" : ""}${fatDiff.toFixed(1).replace(".", ",")}%)</div>
+            <div class="text-sm font-extrabold text-navy mt-0.5">${fmtNum(last.massaGorda)}% (${fatDiff > 0 ? "+" : ""}${fatDiff.toFixed(1).replace(".", ",")}%)</div>
           </div>
           <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
             <div class="text-[10px] font-bold uppercase text-slate-400">Massa Magra Atual / Evolução</div>
-            <div class="text-sm font-extrabold text-navy mt-0.5">${last.massaMagra}% (${leanDiff > 0 ? "+" : ""}${leanDiff.toFixed(1).replace(".", ",")}%)</div>
+            <div class="text-sm font-extrabold text-navy mt-0.5">${fmtNum(last.massaMagra)}% (${leanDiff > 0 ? "+" : ""}${leanDiff.toFixed(1).replace(".", ",")}%)</div>
           </div>
         `;
 
@@ -2116,8 +2126,8 @@
       const d1Full = formatDateBR(ev1.data);
       const d2Full = formatDateBR(ev2.data);
 
-      const sumDobras1 = Object.values(ev1.dobras || {}).reduce((a, b) => a + b, 0);
-      const sumDobras2 = Object.values(ev2.dobras || {}).reduce((a, b) => a + b, 0);
+      const sumDobras1 = Object.values(ev1.dobras || {}).reduce((a, b) => a + (Number(b) || 0), 0);
+      const sumDobras2 = Object.values(ev2.dobras || {}).reduce((a, b) => a + (Number(b) || 0), 0);
 
       const container = document.getElementById("comparison-content");
       container.innerHTML = `
@@ -2129,17 +2139,17 @@
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div class="bg-navy-dark p-3 rounded-xl">
               <div class="text-[11px] text-slate-300">Peso Corporal</div>
-              <div class="text-base font-extrabold mt-0.5">${ev2.peso.toFixed(1).replace('.', ',')} kg</div>
+              <div class="text-base font-extrabold mt-0.5">${fmtNum(ev2.peso)} kg</div>
               <div class="mt-0.5">${formatDiffBadge(ev1.peso, ev2.peso, "kg", true)}</div>
             </div>
             <div class="bg-navy-dark p-3 rounded-xl">
               <div class="text-[11px] text-slate-300">Massa Gorda</div>
-              <div class="text-base font-extrabold mt-0.5">${ev2.massaGorda.toFixed(1).replace('.', ',')}%</div>
+              <div class="text-base font-extrabold mt-0.5">${fmtNum(ev2.massaGorda)}%</div>
               <div class="mt-0.5">${formatDiffBadge(ev1.massaGorda, ev2.massaGorda, "%", true)}</div>
             </div>
             <div class="bg-navy-dark p-3 rounded-xl">
               <div class="text-[11px] text-slate-300">Massa Magra</div>
-              <div class="text-base font-extrabold mt-0.5">${ev2.massaMagra.toFixed(1).replace('.', ',')}%</div>
+              <div class="text-base font-extrabold mt-0.5">${fmtNum(ev2.massaMagra)}%</div>
               <div class="mt-0.5">${formatDiffBadge(ev1.massaMagra, ev2.massaMagra, "%", false)}</div>
             </div>
             <div class="bg-navy-dark p-3 rounded-xl">
@@ -2441,7 +2451,7 @@
                         <td class="py-2 px-3">${formatDateBR(r.data)}</td>
                         <td class="py-2 px-3">${esc(r.horaEntrada || "—")}</td>
                         <td class="py-2 px-3">${esc(r.horaSaida || "Em aberto")}</td>
-                        <td class="py-2 px-3">${r.duracaoMin ? `${esc(r.duracaoMin)} min` : "—"}</td>
+                        <td class="py-2 px-3">${r.duracaoMin ? `${Number(r.duracaoMin) || 0} min` : "—"}</td>
                       </tr>
                     `).join("")}
                   </tbody>
@@ -2517,7 +2527,7 @@
                       <tr class="zebra-row border-b border-slate-100">
                         <td class="py-2 px-3 font-bold text-navy">${formatDateBR(ev.data)}</td>
                         <td class="py-2 px-3 text-center">${Number(ev.peso).toFixed(1).replace(".", ",")}</td>
-                        <td class="py-2 px-3 text-center">${esc(ev.imc || "—")}</td>
+                        <td class="py-2 px-3 text-center">${ev.imc ? fmtNum(ev.imc) : "—"}</td>
                         <td class="py-2 px-3 text-center">${Number(ev.massaGorda).toFixed(1).replace(".", ",")}%</td>
                         <td class="py-2 px-3 text-center">${Number(ev.massaMagra).toFixed(1).replace(".", ",")}%</td>
                       </tr>
@@ -2661,14 +2671,14 @@
       }, 50));
     }
 
-    [["login-email", 254], ["login-password", 128], ["student-login-user", 60], ["student-login-password", 64], ["ql-name", 100], ["ql-username", 60], ["ql-password", 64], ["ql-phone", 30], ["home-st-name", 100], ["home-st-username", 60], ["home-st-password", 64], ["home-st-goal", 300], ["st-name", 100], ["st-username", 60], ["st-password", 64], ["st-phone", 30], ["st-goal", 300], ["training-notes-input", 10000], ["pay-ref", 120], ["pay-notes", 200]]
+    [["login-email", 254], ["login-password", 128], ["student-login-user", 60], ["student-login-password", 64], ["home-st-name", 100], ["home-st-username", 60], ["home-st-password", 64], ["home-st-goal", 300], ["st-name", 100], ["st-username", 60], ["st-password", 64], ["st-phone", 30], ["st-goal", 300], ["training-notes-input", 10000], ["pay-ref", 120], ["pay-notes", 200]]
       .forEach(([id, n]) => { const el = document.getElementById(id); if (el) el.maxLength = n; });
     document.getElementById("login-email").setAttribute("autocomplete", "username");
     document.getElementById("login-password").setAttribute("autocomplete", "current-password");
     document.getElementById("student-login-user").setAttribute("autocomplete", "username");
     document.getElementById("student-login-password").setAttribute("autocomplete", "current-password");
     document.querySelectorAll("#form-new-eval input[type=number]").forEach(i => { i.min = 0; i.max = 500; });
-    [["ql-height", 0.5, 2.5], ["home-st-height", 0.5, 2.5], ["st-height", 0.5, 2.5], ["ev-peso", 1, 500], ["ev-altura", 0.5, 2.5], ["ev-gorda", 0, 100], ["ev-magra", 0, 100], ["ev-iac", 0, 100]]
+    [["home-st-height", 0.5, 2.5], ["st-height", 0.5, 2.5], ["ev-peso", 1, 500], ["ev-altura", 0.5, 2.5], ["ev-gorda", 0, 100], ["ev-magra", 0, 100], ["ev-iac", 0, 100]]
       .forEach(([id, mn, mx]) => { const i = document.getElementById(id); if (i) { i.min = mn; i.max = mx; } });
 
     function clearSessionData() {
@@ -2681,7 +2691,7 @@
       ["comparison-content", "profile-details-box", "global-student-select", "student-access-history", "admin-access-table", "payments-history-table", "report-output"]
         .forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = ""; });
       document.getElementById("training-notes-input").value = "";
-      ["form-home-new-student", "form-new-student", "form-new-eval", "form-new-payment", "login-form", "student-login-form", "quick-register-login-form"]
+      ["form-home-new-student", "form-new-student", "form-new-eval", "form-new-payment", "login-form", "student-login-form", "form-student-password", "form-update-credentials"]
         .forEach(id => { const f = document.getElementById(id); if (f) f.reset(); });
       MODAL_IDS.forEach(id => closeModal(id));
       setLoginMode("student");
