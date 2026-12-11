@@ -9,7 +9,7 @@ Sistema web (um único `index.html`) para alunos e professores: check-in/check-o
 | **Administrador** | E-mail e senha | Existir o documento `admins/{uid}` no Firestore |
 | **Aluno** | Usuário e senha | Existir o documento `alunos/{uid}` (o ID é o uid do aluno) |
 
-- O aluno digita só o usuário (ex.: `maria.silva`). Por baixo, o Firebase Auth usa um e-mail interno `maria.silva@alunos.<ID-DO-PROJETO>.firebaseapp.com`. Esse endereço nunca aparece na tela e nunca recebe mensagens.
+- O aluno digita só o usuário (ex.: `maria.silva`). Por baixo, o Firebase Auth usa um e-mail interno `maria.silva@alunos.mracademia-529b0.firebaseapp.com`. Esse endereço nunca aparece na tela e nunca recebe mensagens.
 - **Nenhuma senha fica no Firestore nem no navegador.** O Firebase Auth cuida das senhas.
 - Só o administrador cadastra alunos, pela tela Home ou pelo botão "+ Novo Aluno".
 - O aluno pode trocar a própria senha na Área do Aluno.
@@ -17,7 +17,7 @@ Sistema web (um único `index.html`) para alunos e professores: check-in/check-o
 
 ## Passo a passo: projeto Firebase novo, hospedado no Firebase Hosting
 
-O site passa a ter endereço próprio (`https://<ID-DO-PROJETO>.web.app`). Os dados do projeto antigo são copiados para o novo, e o projeto antigo não é alterado.
+O site passa a ter endereço próprio (`https://mracademia-529b0.web.app`). Os dados do projeto antigo são copiados para o novo, e o projeto antigo não é alterado.
 
 ### 1. Criar o projeto (Console do Firebase, com a conta nova)
 1. Em [console.firebase.google.com](https://console.firebase.google.com), clique em **Adicionar projeto**, dê um nome e crie. O Google Analytics pode ficar desativado. Anote o **ID do projeto**.
@@ -67,9 +67,9 @@ No `index.html`, substitua o bloco `const firebaseConfig = { ... }` pelo bloco c
 ### 5. Publicar as regras e o site
 Na raiz do repositório:
 ```bash
-firebase deploy --only firestore:rules,hosting --project <ID-DO-PROJETO>
+firebase deploy --only firestore:rules,hosting --project mracademia-529b0
 ```
-O site fica no ar em `https://<ID-DO-PROJETO>.web.app`.
+O site fica no ar em `https://mracademia-529b0.web.app`.
 
 ### 6. Testar
 - Entre como administrador.
@@ -77,7 +77,7 @@ O site fica no ar em `https://<ID-DO-PROJETO>.web.app`.
 - Faça um check-in.
 
 ### 7. Trocar o link no Google Sites e desligar o antigo
-1. No Google Sites, troque o bloco incorporado por um **botão** ("Acessar o sistema") com o link `https://<ID-DO-PROJETO>.web.app`. Publique o site.
+1. No Google Sites, troque o bloco incorporado por um **botão** ("Acessar o sistema") com o link `https://mracademia-529b0.web.app`. Publique o site.
 2. **Desligue o projeto antigo**, que ainda guarda as senhas em texto puro. No console do projeto antigo, em **Firestore → Regras**, publique:
    ```
    rules_version = '2';
@@ -101,13 +101,13 @@ npm install
 cd ..
 ```
 ```bash
-firebase deploy --only functions --project <ID-DO-PROJETO>
+firebase deploy --only functions --project mracademia-529b0
 ```
 
 ### Atualizações futuras
 Depois de alterar o `index.html`, publique de novo:
 ```bash
-firebase deploy --only hosting --project <ID-DO-PROJETO>
+firebase deploy --only hosting --project mracademia-529b0
 ```
 
 ## Estrutura
@@ -122,4 +122,4 @@ scripts/migrar-alunos.js  migração única dos alunos antigos
 
 ## Domínio interno dos alunos
 
-O e-mail interno dos alunos é `<usuario>@alunos.<ID-DO-PROJETO>.firebaseapp.com`. O `index.html`, a Cloud Function e o script de migração calculam esse domínio sozinhos a partir do ID do projeto, então não há nada para manter sincronizado.
+O e-mail interno dos alunos é `<usuario>@alunos.mracademia-529b0.firebaseapp.com`. O `index.html`, a Cloud Function e o script de migração calculam esse domínio sozinhos a partir do ID do projeto, então não há nada para manter sincronizado.
