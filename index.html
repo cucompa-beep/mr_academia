@@ -1,0 +1,2743 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>MR - Centro de Desenvolvimento e Aperfeiçoamento Motor</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            navy: {
+              DEFAULT: "#1B365D",
+              dark: "#122540",
+              light: "#2B4C7E"
+            },
+            orange: {
+              DEFAULT: "#E87722",
+              dark: "#C85F12",
+              light: "#F39246"
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: #F4F6F9;
+      color: #1E293B;
+      padding-bottom: 84px;
+      -webkit-tap-highlight-color: transparent;
+      overflow-x: hidden;
+    }
+    .card-shadow {
+      box-shadow: 0 4px 16px rgba(27, 54, 93, 0.08);
+    }
+    .zebra-row:nth-child(even) {
+      background-color: #F8FAFC;
+    }
+    .safe-top {
+      padding-top: max(0.75rem, env(safe-area-inset-top));
+    }
+    .safe-bottom {
+      padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+    }
+    .modal-panel {
+      max-height: 88dvh;
+    }
+    body.modal-open {
+      overflow: hidden;
+    }
+    button, [role="button"], .nav-btn, select, input {
+      touch-action: manipulation;
+    }
+    @media (max-width: 640px) {
+      input, select, textarea {
+        font-size: 16px !important;
+      }
+    }
+    @media print {
+      body {
+        background: #FFFFFF !important;
+        padding-bottom: 0 !important;
+      }
+      .no-print, nav, #login-screen, #modal-student, #modal-eval, #modal-module {
+        display: none !important;
+      }
+      #app-shell {
+        display: block !important;
+      }
+      .card-shadow {
+        box-shadow: none !important;
+        border: 1px solid #E2E8F0;
+      }
+      .print-only-header {
+        display: block !important;
+      }
+    }
+    .print-only-header {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== TELA DE LOGIN (ALUNO X ADMINISTRADOR) ==================== -->
+  <div id="login-screen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-navy-dark via-navy to-navy-light">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 sm:p-8 border-t-4 border-orange">
+      <div class="text-center mb-5">
+        <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-navy text-white font-black text-2xl tracking-tight mb-3 shadow-md">
+          MR
+        </div>
+        <h1 class="text-lg font-extrabold text-navy uppercase tracking-wide leading-snug">
+          Centro de Desenvolvimento e Aperfeiçoamento Motor
+        </h1>
+        <p class="text-xs text-slate-500 mt-1">
+          Alunos entram com usuário e senha • Administradores entram por e-mail
+        </p>
+      </div>
+
+      <!-- Seletor de Perfil de Acesso -->
+      <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl mb-5 border border-slate-200">
+        <button type="button" id="tab-login-student" onclick="setLoginMode('student')"
+          class="py-2 rounded-lg text-xs font-extrabold uppercase tracking-wide bg-orange text-white shadow-sm transition cursor-pointer">
+          🎓 Aluno
+        </button>
+        <button type="button" id="tab-login-admin" onclick="setLoginMode('admin')"
+          class="py-2 rounded-lg text-xs font-extrabold uppercase tracking-wide text-slate-600 hover:text-navy transition cursor-pointer">
+          🛠️ Administrador
+        </button>
+      </div>
+
+      <!-- Formulário de Login do Aluno -->
+      <form id="student-login-form" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold uppercase text-navy mb-1">Usuário do Aluno</label>
+          <input type="text" id="student-login-user" required autocapitalize="none" autocorrect="off" spellcheck="false"
+            placeholder="Ex: joao.silva"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:border-orange text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold uppercase text-navy mb-1">Senha</label>
+          <input type="password" id="student-login-password" required placeholder="••••••••"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:border-orange text-sm" />
+        </div>
+        <label class="flex items-center gap-2 text-xs text-slate-600 select-none cursor-pointer">
+          <input type="checkbox" id="student-auto-login" checked class="rounded border-slate-300 text-orange focus:ring-orange" />
+          <span>Autenticar automaticamente neste dispositivo</span>
+        </label>
+        <div id="student-login-error" class="hidden text-xs text-red-600 font-semibold bg-red-50 p-2.5 rounded-lg border border-red-200"></div>
+        <button type="submit" id="btn-student-login"
+          class="w-full py-3 rounded-xl bg-orange hover:bg-orange-dark text-white font-bold text-sm uppercase tracking-wider shadow-md transition cursor-pointer">
+          Acessar Área do Aluno
+        </button>
+
+        <div class="pt-2 border-t border-slate-100 text-center">
+          <button type="button" onclick="toggleQuickRegisterOnLogin()"
+            class="text-xs font-extrabold text-navy hover:text-orange transition cursor-pointer">
+            + Cadastrar Novo Aluno direto aqui
+          </button>
+        </div>
+      </form>
+
+      <!-- Cadastro Rápido Direto na Tela Inicial de Entrada -->
+      <form id="quick-register-login-form" class="hidden space-y-3 mt-4 pt-4 border-t border-slate-200">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-extrabold uppercase text-orange">Novo Aluno (Cadastro Rápido)</span>
+          <button type="button" onclick="toggleQuickRegisterOnLogin(false)" class="text-xs font-bold text-slate-400 hover:text-slate-700 cursor-pointer">Fechar</button>
+        </div>
+        <input type="text" id="ql-name" required placeholder="Nome completo *"
+          class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+        <div class="grid grid-cols-2 gap-2">
+          <input type="text" id="ql-username" required autocapitalize="none" spellcheck="false" placeholder="Usuário (ex: maria.silva) *"
+            class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+          <input type="text" id="ql-password" required placeholder="Senha *"
+            class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <input type="number" step="0.01" id="ql-height" required placeholder="Altura (ex: 1.70) *"
+            class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+          <input type="text" id="ql-phone" placeholder="WhatsApp (opcional)"
+            class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <div id="ql-error" class="hidden text-xs text-red-600 font-semibold bg-red-50 p-2 rounded-lg border border-red-200"></div>
+        <button type="submit" id="btn-ql-submit"
+          class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs uppercase tracking-wider shadow transition cursor-pointer">
+          Cadastrar e Entrar como Aluno
+        </button>
+      </form>
+
+      <!-- Formulário de Login do Administrador -->
+      <form id="login-form" class="hidden space-y-4">
+        <div>
+          <label class="block text-xs font-bold uppercase text-navy mb-1">E-mail do Administrador</label>
+          <input type="email" id="login-email" required placeholder="admin@mr-academia.com"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:border-navy text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold uppercase text-navy mb-1">Senha</label>
+          <input type="password" id="login-password" required placeholder="••••••••"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:border-navy text-sm" />
+        </div>
+        <div id="login-error" class="hidden text-xs text-red-600 font-semibold bg-red-50 p-2.5 rounded-lg border border-red-200"></div>
+        <button type="submit" id="btn-login"
+          class="w-full py-3 rounded-xl bg-navy hover:bg-navy-dark text-white font-bold text-sm uppercase tracking-wider shadow-md transition cursor-pointer">
+          Entrar como Administrador
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== APLICAÇÃO PRINCIPAL ==================== -->
+  <div id="app-shell" class="hidden max-w-5xl mx-auto">
+
+    <!-- Cabeçalho Superior -->
+    <header class="bg-navy text-white sticky top-0 z-30 shadow-md safe-top">
+      <div class="px-4 py-3 flex items-center justify-between gap-2 border-b border-white/10">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-lg bg-orange flex items-center justify-center font-black text-base shrink-0">MR</div>
+          <div class="truncate">
+            <div class="text-xs sm:text-sm font-extrabold uppercase tracking-wide truncate">
+              MR • Desenvolvimento e Aperfeiçoamento Motor
+            </div>
+            <div id="prof-email-display" class="text-[11px] text-slate-300 truncate"></div>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <button id="btn-role-toggle" onclick="toggleRoleMode()"
+            class="hidden text-[11px] font-bold bg-white/15 hover:bg-white/25 px-2.5 py-1.5 rounded-lg transition cursor-pointer">
+            🎓 Visualizar Área do Aluno
+          </button>
+          <button id="btn-header-checkin" onclick="handleCheckInOut()"
+            class="text-[11px] font-bold bg-orange hover:bg-orange-dark text-white px-2.5 py-1.5 rounded-lg transition cursor-pointer">
+            Check-in
+          </button>
+          <span id="header-visit-count" class="hidden sm:inline-block text-[11px] font-bold bg-white/10 text-slate-100 px-2.5 py-1.5 rounded-lg">
+            Acessos: 0
+          </span>
+          <button id="btn-header-new-student" onclick="openNewStudentModal()"
+            class="hidden sm:inline-block text-[11px] font-bold bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1.5 rounded-lg transition cursor-pointer">
+            + Novo Aluno
+          </button>
+          <button onclick="logoutUser()"
+            class="text-[11px] font-bold bg-white/10 hover:bg-white/20 px-2.5 py-1.5 rounded-lg transition cursor-pointer">
+            Sair
+          </button>
+        </div>
+      </div>
+
+      <!-- Seletor Global de Aluno (Apenas Administrador) -->
+      <div id="admin-student-selector-wrap" class="px-4 py-2.5 bg-navy-dark flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2 flex-1 min-w-[220px]">
+          <label for="global-student-select" class="text-[11px] font-bold uppercase text-orange shrink-0">Aluno Ativo:</label>
+          <select id="global-student-select" onchange="selectStudent(this.value)"
+            class="w-full bg-white text-navy font-bold text-xs sm:text-sm rounded-lg px-3 py-1.5 focus:outline-none">
+            <option value="">Carregando alunos...</option>
+          </select>
+        </div>
+        <button id="btn-mobile-new-student" onclick="openNewStudentModal()"
+          class="sm:hidden text-xs font-bold bg-orange text-white px-3 py-1.5 rounded-lg cursor-pointer">
+          + Novo Aluno
+        </button>
+      </div>
+
+      <!-- Faixa de Identificação do Aluno Logado -->
+      <div id="student-logged-banner" class="hidden px-4 py-2 bg-navy-dark text-xs text-slate-200 flex items-center justify-between">
+        <span>Aluno conectado: <strong id="student-logged-name-label" class="text-orange"></strong></span>
+        <span class="text-[11px] text-slate-300">Autenticação automática ativa</span>
+      </div>
+    </header>
+
+    <!-- Cabeçalho exclusivo para Impressão / PDF -->
+    <div class="print-only-header px-4 pt-4 pb-2 border-b-2 border-navy mb-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <div class="text-xs font-extrabold uppercase text-orange">MR - Centro de Desenvolvimento e Aperfeiçoamento Motor</div>
+          <div id="print-student" class="text-lg font-black text-navy"></div>
+        </div>
+        <div id="print-date" class="text-xs text-slate-500"></div>
+      </div>
+    </div>
+
+    <!-- Conteúdo das Abas -->
+    <main class="p-3 sm:p-5 space-y-4">
+
+      <!-- ==================== ABA 1: HOME (ADMIN) ==================== -->
+      <section id="tab-home" class="space-y-4">
+        <div class="bg-white rounded-2xl p-5 card-shadow border-l-4 border-orange">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <span class="text-[11px] font-extrabold uppercase tracking-wider text-orange">Painel do Professor / Administrador</span>
+              <h2 id="home-student-name" class="text-xl font-black text-navy mt-0.5">Selecione ou cadastre um aluno</h2>
+              <p id="home-eval-status" class="text-xs text-slate-500 mt-1"></p>
+              <p id="home-access-status" class="text-xs text-navy font-semibold mt-1"></p>
+              <p id="home-credentials-status" class="text-[11px] text-slate-500 mt-1"></p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="openNewStudentModal()"
+                class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3.5 py-2.5 rounded-xl shadow-sm transition cursor-pointer">
+                + Novo Aluno
+              </button>
+              <button onclick="handleCheckInOut()"
+                class="bg-navy hover:bg-navy-dark text-white text-xs font-bold px-3.5 py-2.5 rounded-xl shadow-sm transition cursor-pointer">
+                ⏱ Check-in / Check-out
+              </button>
+              <button onclick="openNewEvalModal()"
+                class="bg-orange hover:bg-orange-dark text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-sm transition cursor-pointer">
+                + Lançar Avaliação
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- CADASTRO RÁPIDO DIRETO NA TELA INICIAL -->
+        <div id="home-quick-register-card" class="bg-white rounded-2xl p-5 card-shadow border border-orange/30">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <span class="text-[11px] font-extrabold uppercase tracking-wider text-orange">Cadastro Direto na Tela Inicial</span>
+              <h3 class="text-base font-extrabold text-navy">Cadastrar Novo Aluno</h3>
+            </div>
+            <span class="text-[11px] text-slate-500">Salva e já seleciona o aluno como ativo</span>
+          </div>
+
+          <form id="form-home-new-student" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+            <div class="sm:col-span-2 lg:col-span-2">
+              <label class="block text-[11px] font-bold text-navy mb-1">Nome Completo *</label>
+              <input type="text" id="home-st-name" required placeholder="Ex: João Pedro Silva"
+                class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-navy mb-1">Usuário *</label>
+              <input type="text" id="home-st-username" required autocapitalize="none" spellcheck="false" placeholder="Ex: joao.silva"
+                class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-navy mb-1">Senha *</label>
+              <input type="text" id="home-st-password" required placeholder="Ex: 123456"
+                class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-navy mb-1">Altura (m) *</label>
+              <input type="number" step="0.01" id="home-st-height" required placeholder="1.75"
+                class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm" />
+            </div>
+            <div class="sm:col-span-2 lg:col-span-3">
+              <label class="block text-[11px] font-bold text-navy mb-1">Objetivo Principal</label>
+              <input type="text" id="home-st-goal" placeholder="Ex: Desenvolvimento motor, condicionamento..."
+                class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm" />
+            </div>
+            <div class="sm:col-span-2 lg:col-span-2 flex items-end">
+              <button type="submit" id="btn-home-save-student"
+                class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold uppercase tracking-wider shadow-sm transition cursor-pointer">
+                + Cadastrar Aluno Agora
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Acesso Rápido -->
+        <div>
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2.5 px-1">Acesso Rápido</h3>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            <button onclick="switchTab('aluno')" class="bg-white hover:bg-slate-50 p-4 rounded-2xl card-shadow text-left transition border border-transparent hover:border-orange/40 cursor-pointer">
+              <div class="w-10 h-10 rounded-xl bg-orange/15 text-orange flex items-center justify-center text-lg mb-2.5">🎓</div>
+              <div class="text-sm font-extrabold text-navy">Área do Aluno</div>
+              <div class="text-xs text-slate-500 mt-0.5">Resultados, evolução e check-out</div>
+            </button>
+            <button onclick="switchTab('relatorios')" class="bg-white hover:bg-slate-50 p-4 rounded-2xl card-shadow text-left transition border border-transparent hover:border-orange/40 cursor-pointer">
+              <div class="w-10 h-10 rounded-xl bg-navy/10 text-navy flex items-center justify-center text-lg mb-2.5">📑</div>
+              <div class="text-sm font-extrabold text-navy">Relatórios</div>
+              <div class="text-xs text-slate-500 mt-0.5">PDF, CSV, frequência e pagamentos</div>
+            </button>
+            <button onclick="switchTab('perfil')" class="bg-white hover:bg-slate-50 p-4 rounded-2xl card-shadow text-left transition border border-transparent hover:border-orange/40 cursor-pointer">
+              <div class="w-10 h-10 rounded-xl bg-navy/10 text-navy flex items-center justify-center text-lg mb-2.5">🔑</div>
+              <div class="text-sm font-extrabold text-navy">Perfil & Senha</div>
+              <div class="text-xs text-slate-500 mt-0.5">Dados cadastrais e credenciais</div>
+            </button>
+            <button onclick="switchTab('treino')" class="bg-white hover:bg-slate-50 p-4 rounded-2xl card-shadow text-left transition border border-transparent hover:border-orange/40 cursor-pointer">
+              <div class="w-10 h-10 rounded-xl bg-orange/15 text-orange flex items-center justify-center text-lg mb-2.5">🏋️</div>
+              <div class="text-sm font-extrabold text-navy">Treino</div>
+              <div class="text-xs text-slate-500 mt-0.5">Ficha de exercícios</div>
+            </button>
+            <button onclick="switchTab('pagamentos')" class="bg-white hover:bg-slate-50 p-4 rounded-2xl card-shadow text-left transition border border-transparent hover:border-orange/40 cursor-pointer">
+              <div class="w-10 h-10 rounded-xl bg-navy/10 text-navy flex items-center justify-center text-lg mb-2.5">💳</div>
+              <div class="text-sm font-extrabold text-navy">Pagamentos</div>
+              <div class="text-xs text-slate-500 mt-0.5">Controle de cobranças e baixas</div>
+            </button>
+            <button onclick="switchTab('avaliacoes')" class="bg-white hover:bg-slate-50 p-4 rounded-2xl card-shadow text-left transition border border-transparent hover:border-orange/40 cursor-pointer">
+              <div class="w-10 h-10 rounded-xl bg-navy/10 text-navy flex items-center justify-center text-lg mb-2.5">📊</div>
+              <div class="text-sm font-extrabold text-navy">Avaliações</div>
+              <div class="text-xs text-slate-500 mt-0.5">Comparativo físico</div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Histórico Recente de Acessos do Aluno Selecionado -->
+        <div class="bg-white rounded-2xl p-4 card-shadow">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <div>
+              <h3 class="text-xs font-extrabold uppercase tracking-wider text-navy">Frequência Recente (Check-in / Check-out)</h3>
+              <p class="text-[11px] text-slate-500">Últimos registros de entrada e saída do aluno ativo</p>
+            </div>
+            <button onclick="switchTab('relatorios')" class="text-xs font-bold text-orange hover:underline cursor-pointer">
+              Ver relatório completo →
+            </button>
+          </div>
+          <div id="admin-access-table" class="overflow-x-auto rounded-xl border border-slate-200"></div>
+        </div>
+      </section>
+
+      <!-- ==================== ABA 2: ÁREA / PORTAL DO ALUNO ==================== -->
+      <section id="tab-aluno" class="hidden space-y-4">
+        <div class="bg-navy text-white rounded-2xl p-5 card-shadow border-b-4 border-orange">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <span class="text-[11px] font-extrabold uppercase tracking-wider text-orange">Área do Aluno</span>
+              <h2 id="student-portal-name" class="text-xl font-black mt-0.5">Carregando...</h2>
+              <p id="student-portal-meta" class="text-xs text-slate-300 mt-0.5"></p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button id="btn-portal-checkin" onclick="handleCheckInOut()"
+                class="bg-orange hover:bg-orange-dark text-white text-xs font-extrabold px-4 py-2.5 rounded-xl shadow-md transition cursor-pointer">
+                ▶ Fazer Check-in Agora
+              </button>
+              <button onclick="registerVisitEvent('checkout')"
+                class="bg-white/15 hover:bg-white/25 text-white text-xs font-bold px-3.5 py-2.5 rounded-xl transition cursor-pointer">
+                ⏹ Check-out
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4">
+            <div class="bg-navy-dark p-3 rounded-xl">
+              <div class="text-[11px] text-slate-300">Presença Atual</div>
+              <div id="portal-presence-status" class="text-sm font-extrabold text-emerald-300 mt-1">—</div>
+              <div id="portal-last-access" class="text-[10px] text-slate-400 mt-0.5">—</div>
+            </div>
+            <div class="bg-navy-dark p-3 rounded-xl">
+              <div class="text-[11px] text-slate-300">Total de Acessos</div>
+              <div id="portal-total-visits" class="text-lg font-black text-white mt-0.5">0</div>
+              <div id="portal-month-visits" class="text-[10px] text-orange font-bold mt-0.5">0 neste mês</div>
+            </div>
+            <div class="bg-navy-dark p-3 rounded-xl">
+              <div class="text-[11px] text-slate-300">Última Avaliação</div>
+              <div id="portal-last-metrics" class="text-sm font-extrabold text-white mt-1">—</div>
+              <div id="portal-last-eval-date" class="text-[10px] text-slate-400 mt-0.5">Sem avaliação</div>
+            </div>
+            <div class="bg-navy-dark p-3 rounded-xl">
+              <div class="text-[11px] text-slate-300">Financeiro</div>
+              <div id="portal-payment-badge" class="text-sm font-extrabold text-emerald-300 mt-1">Em dia</div>
+              <div id="portal-paid-sum" class="text-[10px] text-slate-400 mt-0.5">Pago: R$ 0,00</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <div class="lg:col-span-2 bg-white rounded-2xl p-4 card-shadow">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <div>
+                <h3 class="text-xs font-extrabold uppercase text-navy">Meus Resultados e Evolução Física</h3>
+                <p class="text-[11px] text-slate-500">Acompanhamento de peso, massa gorda e massa magra</p>
+              </div>
+              <button onclick="switchTab('avaliacoes')" class="text-xs font-bold text-orange hover:underline cursor-pointer">
+                Comparativo detalhado →
+              </button>
+            </div>
+            <div class="h-52 w-full">
+              <canvas id="studentPerformanceChart"></canvas>
+            </div>
+            <div id="student-results-summary" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mt-3 text-xs"></div>
+          </div>
+
+          <div class="bg-white rounded-2xl p-4 card-shadow flex flex-col justify-between space-y-4">
+            <div>
+              <h3 class="text-xs font-extrabold uppercase text-navy mb-2">Minha Ficha de Treino</h3>
+              <div id="student-training-view" class="text-xs text-slate-700 bg-slate-50 p-3 rounded-xl border border-slate-200 whitespace-pre-line min-h-[120px]">
+                Nenhuma ficha cadastrada ainda.
+              </div>
+            </div>
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <h4 class="text-xs font-extrabold uppercase text-navy">Meus Pagamentos</h4>
+                <button onclick="switchTab('pagamentos')" class="text-[11px] font-bold text-orange hover:underline cursor-pointer">Ver todos</button>
+              </div>
+              <div id="student-payments-preview" class="space-y-1.5 text-xs"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 card-shadow">
+          <h3 class="text-xs font-extrabold uppercase text-navy mb-2">Histórico de Check-in / Check-out</h3>
+          <div id="student-access-history" class="overflow-x-auto rounded-xl border border-slate-200"></div>
+        </div>
+      </section>
+
+      <!-- ==================== ABA 3: AVALIAÇÕES & COMPARATIVO ==================== -->
+      <section id="tab-avaliacoes" class="hidden space-y-4">
+        <div class="bg-white rounded-2xl p-4 card-shadow">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-base font-extrabold text-navy">Comparativo de Avaliações Físicas</h2>
+              <p class="text-xs text-slate-500">Selecione a avaliação base e a avaliação atual para comparar</p>
+            </div>
+            <div class="flex flex-wrap gap-2 no-print">
+              <button id="btn-new-eval-admin" onclick="openNewEvalModal()"
+                class="bg-orange hover:bg-orange-dark text-white text-xs font-bold px-3.5 py-2 rounded-xl transition cursor-pointer">
+                + Nova Avaliação
+              </button>
+              <button onclick="sendWhatsApp()"
+                class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition cursor-pointer">
+                WhatsApp
+              </button>
+              <button onclick="printComparison()"
+                class="bg-navy hover:bg-navy-dark text-white text-xs font-bold px-3.5 py-2 rounded-xl transition cursor-pointer">
+                Salvar PDF
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-100 no-print">
+            <div>
+              <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Avaliação Anterior (Base)</label>
+              <select id="eval-select-base" onchange="renderComparison()"
+                class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm font-semibold text-navy bg-slate-50"></select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Avaliação Atual</label>
+              <select id="eval-select-curr" onchange="renderComparison()"
+                class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm font-semibold text-navy bg-slate-50"></select>
+            </div>
+          </div>
+        </div>
+
+        <div id="comparison-content" class="space-y-4"></div>
+      </section>
+
+      <!-- ==================== ABA 4: PERFIL & CREDENCIAIS DO ALUNO (ADMIN) ==================== -->
+      <section id="tab-perfil" class="hidden space-y-4">
+        <div class="bg-white rounded-2xl p-5 card-shadow">
+          <h2 class="text-base font-extrabold text-navy mb-3">Perfil e Credenciais do Aluno</h2>
+          <div id="profile-details-box" class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm"></div>
+
+          <form id="form-update-credentials" class="mt-5 pt-4 border-t border-slate-200 space-y-3">
+            <h3 class="text-xs font-extrabold uppercase text-orange">Usuário e Senha do Aluno (Sem e-mail)</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-navy mb-1">Usuário de Login *</label>
+                <input type="text" id="edit-st-username" required autocapitalize="none" spellcheck="false"
+                  placeholder="Ex: joao.silva" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-navy mb-1">Senha de Acesso *</label>
+                <input type="text" id="edit-st-password" required placeholder="Senha do aluno"
+                  class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+              </div>
+            </div>
+            <button type="submit"
+              class="bg-navy hover:bg-navy-dark text-white text-xs font-bold px-5 py-2.5 rounded-xl transition cursor-pointer">
+              Atualizar Usuário e Senha
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <!-- ==================== ABA 5: TREINO (ADMIN) ==================== -->
+      <section id="tab-treino" class="hidden space-y-3">
+        <div class="bg-white rounded-2xl p-5 card-shadow">
+          <h2 class="text-base font-extrabold text-navy mb-1">Ficha de Treino do Aluno</h2>
+          <p class="text-xs text-slate-500 mb-3">Prescrição de exercícios, séries, repetições e observações</p>
+          <textarea id="training-notes-input" rows="8" placeholder="Ex:&#10;Treino A - Superiores:&#10;1. Supino reto 4x10&#10;2. Puxada frontal 4x12..."
+            class="w-full p-3.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-navy"></textarea>
+          <div class="mt-3 flex justify-end">
+            <button onclick="saveTrainingNotes()"
+              class="bg-orange hover:bg-orange-dark text-white text-xs font-bold px-5 py-2.5 rounded-xl transition cursor-pointer">
+              Salvar Ficha de Treino
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== ABA 6: PAGAMENTOS ==================== -->
+      <section id="tab-pagamentos" class="hidden space-y-4">
+        <div class="bg-white rounded-2xl p-5 card-shadow">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div>
+              <h2 class="text-base font-extrabold text-navy">Controle de Pagamentos</h2>
+              <p id="payment-due-label" class="text-xs font-bold text-emerald-600 mt-0.5">Situação: Em dia</p>
+            </div>
+            <button id="btn-toggle-pay-status" onclick="togglePaymentStatus()"
+              class="bg-navy hover:bg-navy-dark text-white text-xs font-bold px-4 py-2 rounded-xl transition cursor-pointer">
+              Alternar Status Geral
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+            <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200">
+              <div class="text-[11px] font-bold uppercase text-emerald-700">Total Pago</div>
+              <div id="payment-total-paid" class="text-lg font-black text-emerald-800 mt-0.5">R$ 0,00</div>
+            </div>
+            <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200">
+              <div class="text-[11px] font-bold uppercase text-amber-700">Total Pendente</div>
+              <div id="payment-total-pending" class="text-lg font-black text-amber-800 mt-0.5">R$ 0,00</div>
+            </div>
+          </div>
+
+          <form id="form-new-payment" class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-3 mb-4 no-print">
+            <div class="text-xs font-extrabold uppercase text-navy">Lançar Pagamento / Cobrança</div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">Data *</label>
+                <input type="date" id="pay-date" required class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">Valor (R$) *</label>
+                <input type="number" step="0.01" min="0" id="pay-amount" required placeholder="150.00" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">Status</label>
+                <select id="pay-status" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-bold">
+                  <option value="Pago">Pago</option>
+                  <option value="Pendente">Pendente</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">Forma</label>
+                <select id="pay-method" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs">
+                  <option value="PIX">PIX</option>
+                  <option value="Dinheiro">Dinheiro</option>
+                  <option value="Cartão">Cartão</option>
+                  <option value="Transferência">Transferência</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <input type="text" id="pay-ref" required placeholder="Referência (ex: Mensalidade Dezembro)" class="sm:col-span-2 px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs" />
+              <input type="text" id="pay-notes" placeholder="Observação (opcional)" class="px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs" />
+            </div>
+            <div class="flex justify-end">
+              <button type="submit" class="bg-orange hover:bg-orange-dark text-white text-xs font-bold px-4 py-2 rounded-xl transition cursor-pointer">
+                + Registrar Pagamento
+              </button>
+            </div>
+          </form>
+
+          <div id="payments-history-table" class="overflow-x-auto rounded-xl border border-slate-200"></div>
+        </div>
+      </section>
+
+      <!-- ==================== ABA 7: RELATÓRIOS ==================== -->
+      <section id="tab-relatorios" class="hidden space-y-4">
+        <div class="bg-white rounded-2xl p-4 card-shadow no-print">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-base font-extrabold text-navy">Central de Relatórios</h2>
+              <p class="text-xs text-slate-500">Frequência, pagamentos e evolução física com exportação em PDF ou CSV</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="exportReportCSV()"
+                class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition cursor-pointer">
+                Exportar CSV
+              </button>
+              <button onclick="sendReportWhatsApp()"
+                class="bg-orange hover:bg-orange-dark text-white text-xs font-bold px-3.5 py-2 rounded-xl transition cursor-pointer">
+                Enviar WhatsApp
+              </button>
+              <button onclick="printReportView()"
+                class="bg-navy hover:bg-navy-dark text-white text-xs font-bold px-3.5 py-2 rounded-xl transition cursor-pointer">
+                Imprimir / PDF
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5 pt-2 border-t border-slate-100">
+            <div>
+              <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Tipo de Relatório</label>
+              <select id="rep-type" onchange="renderReport()" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 bg-white text-xs font-bold text-navy">
+                <option value="geral">Consolidado (Frequência + Pagamentos + Evolução)</option>
+                <option value="frequencia">Frequência (Check-in / Check-out)</option>
+                <option value="pagamentos">Pagamentos e Cobranças</option>
+                <option value="evolucao">Evolução Física / Desempenho</option>
+              </select>
+            </div>
+            <div id="rep-scope-wrap">
+              <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Escopo de Alunos</label>
+              <select id="rep-scope" onchange="renderReport()" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 bg-white text-xs font-bold text-navy">
+                <option value="selected">Aluno Selecionado</option>
+                <option value="all">Todos os Alunos (Admin)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Data Inicial</label>
+              <input type="date" id="rep-from" onchange="renderReport()" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 bg-white text-xs" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Data Final</label>
+              <input type="date" id="rep-to" onchange="renderReport()" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 bg-white text-xs" />
+            </div>
+          </div>
+        </div>
+
+        <div id="report-output" class="bg-white rounded-2xl p-5 card-shadow space-y-4"></div>
+      </section>
+
+      <!-- ==================== ABA 8: MENU COMPLETO ==================== -->
+      <section id="tab-menu" class="hidden space-y-3">
+        <div class="bg-white rounded-2xl p-4 card-shadow">
+          <h2 class="text-base font-extrabold text-navy mb-1">Menu Completo do Sistema</h2>
+          <p class="text-xs text-slate-500 mb-4">Todas as funcionalidades do aplicativo</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5" id="full-menu-list"></div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Barra de Navegação Inferior -->
+    <nav class="fixed bottom-0 left-0 right-0 max-w-5xl mx-auto bg-white border-t border-slate-200 px-1 pt-1.5 safe-bottom nav-bar flex justify-around items-center z-30 shadow-lg">
+      <button onclick="switchTab('home')" id="nav-home" class="nav-btn flex-1 min-w-0 flex flex-col items-center py-1 px-1 rounded-xl text-orange font-bold cursor-pointer">
+        <span class="text-lg">🏠</span>
+        <span class="text-[10px]">Home</span>
+      </button>
+      <button onclick="switchTab('aluno')" id="nav-aluno" class="nav-btn flex-1 min-w-0 flex flex-col items-center py-1 px-1 rounded-xl text-slate-500 hover:text-navy font-semibold cursor-pointer">
+        <span class="text-lg">🎓</span>
+        <span class="text-[10px]">Aluno</span>
+      </button>
+      <button onclick="switchTab('avaliacoes')" id="nav-avaliacoes" class="nav-btn flex-1 min-w-0 flex flex-col items-center py-1 px-1 rounded-xl text-slate-500 hover:text-navy font-semibold cursor-pointer">
+        <span class="text-lg">📊</span>
+        <span class="text-[10px]">Avaliações</span>
+      </button>
+      <button onclick="switchTab('pagamentos')" id="nav-pagamentos" class="nav-btn flex-1 min-w-0 flex flex-col items-center py-1 px-1 rounded-xl text-slate-500 hover:text-navy font-semibold cursor-pointer">
+        <span class="text-lg">💳</span>
+        <span class="text-[10px]">Pagamentos</span>
+      </button>
+      <button onclick="switchTab('relatorios')" id="nav-relatorios" class="nav-btn flex-1 min-w-0 flex flex-col items-center py-1 px-1 rounded-xl text-slate-500 hover:text-navy font-semibold cursor-pointer">
+        <span class="text-lg">📑</span>
+        <span class="text-[10px]">Relatórios</span>
+      </button>
+      <button onclick="switchTab('menu')" id="nav-menu" class="nav-btn flex-1 min-w-0 flex flex-col items-center py-1 px-1 rounded-xl text-slate-500 hover:text-navy font-semibold cursor-pointer">
+        <span class="text-lg">☰</span>
+        <span class="text-[10px]">Menu</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ==================== MODAL: NOVO ALUNO (COM USUÁRIO E SENHA) ==================== -->
+  <div id="modal-student" class="hidden fixed inset-0 bg-black/60 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white rounded-t-2xl sm:rounded-2xl max-w-md w-full p-5 sm:p-6 modal-panel overflow-y-auto shadow-2xl border-t-4 border-orange">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-base font-extrabold text-navy">Cadastrar Novo Aluno</h3>
+        <button onclick="closeModal('modal-student')" class="text-slate-400 hover:text-slate-700 font-bold text-lg cursor-pointer">✕</button>
+      </div>
+      <form id="form-new-student" class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-navy mb-1">Nome Completo *</label>
+          <input type="text" id="st-name" required placeholder="Ex: João Pedro Silva" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+        </div>
+
+        <div class="p-3 rounded-xl bg-orange/5 border border-orange/30 space-y-2.5">
+          <div class="text-[11px] font-extrabold uppercase text-orange">Acesso do Aluno (Somente Usuário e Senha)</div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-bold text-navy mb-1">Usuário *</label>
+              <input type="text" id="st-username" required autocapitalize="none" spellcheck="false" placeholder="Ex: joao.silva" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-navy mb-1">Senha *</label>
+              <input type="text" id="st-password" required placeholder="Ex: 123456" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm" />
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-navy mb-1">Data de Nascimento</label>
+            <input type="date" id="st-birth" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-navy mb-1">Sexo</label>
+            <select id="st-gender" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+              <option value="M">Masculino</option>
+              <option value="F">Feminino</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-navy mb-1">Altura (m) *</label>
+            <input type="number" step="0.01" id="st-height" required placeholder="1.75" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-navy mb-1">Telefone / WhatsApp</label>
+            <input type="text" id="st-phone" placeholder="(19) 99999-9999" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-navy mb-1">Objetivo Principal</label>
+          <input type="text" id="st-goal" placeholder="Ex: Desenvolvimento motor, hipertrofia, condicionamento..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <div class="pt-3 flex justify-end gap-2">
+          <button type="button" onclick="closeModal('modal-student')" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-600 cursor-pointer">Cancelar</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-orange hover:bg-orange-dark text-white text-xs font-bold cursor-pointer">Salvar Aluno</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: NOVA AVALIAÇÃO FÍSICA ==================== -->
+  <div id="modal-eval" class="hidden fixed inset-0 bg-black/60 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white rounded-t-2xl sm:rounded-2xl max-w-3xl w-full modal-panel flex flex-col shadow-2xl border-t-4 border-navy">
+      <div class="p-4 sm:p-5 border-b border-slate-200 flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-extrabold text-navy">Nova Avaliação Física</h3>
+          <p class="text-xs text-slate-500">Preencha as medidas abaixo (deixe 0 se não aferido)</p>
+        </div>
+        <button onclick="closeModal('modal-eval')" class="text-slate-400 hover:text-slate-700 font-bold text-lg cursor-pointer">✕</button>
+      </div>
+
+      <form id="form-new-eval" class="p-4 sm:p-5 overflow-y-auto space-y-5 text-sm">
+        <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+          <h4 class="text-xs font-extrabold uppercase text-navy mb-3">1. Data, Peso e Composição Corporal</h4>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Data da Avaliação *</label>
+              <input type="date" id="ev-date" required class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Peso (kg) *</label>
+              <input type="number" step="0.1" id="ev-peso" required placeholder="0.0" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Altura (m) *</label>
+              <input type="number" step="0.01" id="ev-altura" required placeholder="1.70" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Massa Gorda (%)</label>
+              <input type="number" step="0.1" id="ev-gorda" placeholder="0.0" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Massa Magra (%)</label>
+              <input type="number" step="0.1" id="ev-magra" placeholder="0.0" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">IAC (%)</label>
+              <input type="number" step="0.1" id="ev-iac" placeholder="0.0" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white" />
+            </div>
+          </div>
+          <p class="text-[11px] text-slate-500 mt-2">* IMC e RCQ (Relação Cintura x Quadril) são calculados automaticamente.</p>
+        </div>
+
+        <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+          <h4 class="text-xs font-extrabold uppercase text-navy mb-3">2. Dobras Cutâneas (mm)</h4>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            <div><label class="block text-[11px] font-bold text-slate-600 mb-1">Subescapular</label><input type="number" step="0.1" id="ev-dc-subescapular" value="0" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white" /></div>
+            <div><label class="block text-[11px] font-bold text-slate-600 mb-1">Tríceps</label><input type="number" step="0.1" id="ev-dc-triceps" value="0" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white" /></div>
+            <div><label class="block text-[11px] font-bold text-slate-600 mb-1">Bíceps</label><input type="number" step="0.1" id="ev-dc-biceps" value="0" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white" /></div>
+            <div><label class="block text-[11px] font-bold text-slate-600 mb-1">Tórax</label><input type="number" step="0.1" id="ev-dc-torax" value="0" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white" /></div>
+            <div><label class="block text-[11px] font-bold text-slate-600 mb-1">Axilar Média</label><input type="number" step="0.1" id="ev-dc-axilar" value="0" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white" /></div>
+            <div><label class="block text-[11px] font-bold text-slate-600 mb-1">Supra Ilíaca</label><input type="number" step="0.1" id="ev-dc-suprailiaca" value="0" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white" /></div>
+            <div><label class="block text-[11px] font-bold text-slate-600 mb-1">Abdominal</label><input type="number" step="0.1" id="ev-dc-abdominal" value="0" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white" /></div>
+            <div><label class="block text-[11px] font-bold text-slate-600 mb-1">Coxa Medial</label><input type="number" step="0.1" id="ev-dc-coxa" value="0" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white" /></div>
+            <div><label class="block text-[11px] font-bold text-slate-600 mb-1">Panturrilha Medial</label><input type="number" step="0.1" id="ev-dc-panturrilha" value="0" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white" /></div>
+          </div>
+        </div>
+
+        <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+          <h4 class="text-xs font-extrabold uppercase text-navy mb-3">3. Diâmetros (cm)</h4>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div><label class="block text-[11px] font-bold text-slate-600 mb-1">Biestilóide do punho</label><input type="number" step="0.1" id="ev-diam-punho" value="0" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white" /></div>
+            <div><label class="block text-[11px] font-bold text-slate-600 mb-1">Biepicôndilo do fêmur</label><input type="number" step="0.1" id="ev-diam-femur" value="0" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white" /></div>
+          </div>
+        </div>
+
+        <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+          <h4 class="text-xs font-extrabold uppercase text-navy mb-3">4. Perímetros / Circunferências (cm)</h4>
+          <p class="text-[11px] font-bold text-orange uppercase mb-2">Membros Superiores</p>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-4">
+            <div><label class="block text-[11px] font-bold text-slate-600 mb-1">Braço Relaxado E</label><input type="number" step="0.1" id="ev-p-bracoRelE" value="0" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white" /></div>
+            <div><label class="block text-[11px] font-bold text-slate-600 mb-1">Braço Relaxado D</label><input type="number" step="0.1" id="ev-p-bracoRelD" value="0" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white" /></div>
+            <div><label class="block text-[11px] font-bold text-slate-600 mb-1">Braço Contraído E</label><input type="number" step="0.1" id="ev-p-bracoConE" value="0" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white" /></div>
+            <div><label class="block text-[11px] font-bold text-slate-600 mb-1">Braço Contraído D</label><input type="number" step="0.1" id="ev-p-bracoConD" value="0" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white" /></div>
+            <div><label class="block text-[11px] font-bold text-slate-600 mb-1">Antebraço E</label><input type="number" step="0.1" id="ev-p-antebracoE" value="0" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white" /></div>
+            <div><label class="block text-[11px] font-bold text-slate-600 mb-1">Antebraço D</label><input type="number" step="0.1" id="ev-p-antebracoD" value="0" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white" /></div>
+          </div>
+
+          <p class="text-[11px] font-bold text-orange uppercase mb-2">Membros Inferiores</p>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
+            <div><label class="block text-[11px] font-bold text-slate-600 mb-1">Coxa E</label><input type="number" step="0.1" id="ev-p-coxaE" value="0" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white" /></div>
+            <div><label class="block text-[11px] font-bold text-slate-600 mb-1">Coxa D</label><input type="number" step="0.1" id="ev-p-coxaD" value="0" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white" /></div>
+            <div><label class="block text-[11px] font-bold text-slate-600 mb-1">Panturrilha E</label><input type="number" step="0.1" id="ev-p-panturrilhaE" value="0" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white" /></div>
+            <div><label class="block text-[11px] font-bold text-slate-600 mb-1">Panturrilha D</label><input type="number" step="0.1" id="ev-p-panturrilhaD" value="0" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white" /></div>
+          </div>
+
+          <p class="text-[11px] font-bold text-orange uppercase mb-2">Tronco e Outros</p>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div><label class="block text-[11px] font-bold text-slate-600 mb-1">Tórax Relaxado</label><input type="number" step="0.1" id="ev-p-toraxRel" value="0" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white" /></div>
+            <div><label class="block text-[11px] font-bold text-slate-600 mb-1">Tórax Inspirado</label><input type="number" step="0.1" id="ev-p-toraxIns" value="0" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white" /></div>
+            <div><label class="block text-[11px] font-bold text-slate-600 mb-1">Cintura</label><input type="number" step="0.1" id="ev-p-cintura" value="0" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white" /></div>
+            <div><label class="block text-[11px] font-bold text-slate-600 mb-1">Abdome</label><input type="number" step="0.1" id="ev-p-abdome" value="0" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white" /></div>
+            <div><label class="block text-[11px] font-bold text-slate-600 mb-1">Quadril</label><input type="number" step="0.1" id="ev-p-quadril" value="0" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white" /></div>
+            <div><label class="block text-[11px] font-bold text-slate-600 mb-1">Pescoço</label><input type="number" step="0.1" id="ev-p-pescoco" value="0" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white" /></div>
+            <div><label class="block text-[11px] font-bold text-slate-600 mb-1">Ombro</label><input type="number" step="0.1" id="ev-p-ombro" value="0" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white" /></div>
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2 sticky bottom-0 bg-white pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] border-t border-slate-100">
+          <button type="button" onclick="closeModal('modal-eval')" class="px-4 py-2.5 rounded-xl border border-slate-300 text-xs font-bold text-slate-600 cursor-pointer">Cancelar</button>
+          <button type="submit" class="px-6 py-2.5 rounded-xl bg-orange hover:bg-orange-dark text-white text-xs font-bold shadow-md cursor-pointer">Salvar Avaliação</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL GENÉRICO DE MÓDULOS DO MENU ==================== -->
+  <div id="modal-module" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border-t-4 border-navy">
+      <h3 id="mod-title" class="text-base font-extrabold text-navy mb-2">Módulo</h3>
+      <p id="mod-desc" class="text-sm text-slate-600 leading-relaxed mb-5"></p>
+      <div class="flex justify-end">
+        <button onclick="closeModal('modal-module')" class="px-5 py-2 rounded-xl bg-navy text-white text-xs font-bold cursor-pointer">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== LÓGICA JAVASCRIPT + FIREBASE ==================== -->
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyA4VEZgn75wUqEkLi2TvN5esTpje802-FU",
+      authDomain: "mr-academia-c2c59.firebaseapp.com",
+      projectId: "mr-academia-c2c59",
+      storageBucket: "mr-academia-c2c59.firebasestorage.app",
+      messagingSenderId: "639913892428",
+      appId: "1:639913892428:web:032bda406442c9f54ab2e9",
+      measurementId: "G-8GJCEQDWJ7"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    const db = firebase.firestore();
+
+    const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[c]));
+    const normUser = u => String(u ?? "").trim().toLowerCase();
+
+    let studentsList = [];
+    let currentStudentId = null;
+    let currentEvaluations = [];
+    let currentAccessLogs = [];
+    let currentPayments = [];
+    let allStudentsAccessMap = {};
+    let allStudentsPaymentsMap = {};
+    let chartInstances = {};
+    let authRole = null;
+    let loggedStudentAccount = null;
+    let isStudentViewMode = false;
+
+    const STUDENT_SESSION_KEY = "mr_student_session_v1";
+    const STUDENT_AUTO_KEY = "mr_student_autologin_v1";
+
+    const ALL_MENU_ITEMS = [
+      { title: "Área do Aluno", sub: "Resultados, evolução e check-out", icon: "🎓", action: () => switchTab("aluno") },
+      { title: "Relatórios", sub: "PDF, CSV, frequência e pagamentos", icon: "📑", action: () => switchTab("relatorios") },
+      { title: "Perfil & Senha", sub: "Dados cadastrais e credenciais", icon: "🔑", action: () => switchTab("perfil"), adminOnly: true },
+      { title: "Treino", sub: "Ficha de exercícios", icon: "🏋️", action: () => switchTab("treino"), adminOnly: true },
+      { title: "Pagamentos", sub: "Controle de cobranças e baixas", icon: "💳", action: () => switchTab("pagamentos") },
+      { title: "Avaliações", sub: "Comparativo físico", icon: "📊", action: () => switchTab("avaliacoes") },
+      { title: "Frequência", sub: "Check-in e check-out do aluno", icon: "📅", action: () => switchTab("aluno") },
+      { title: "Matrículas", sub: "Visualize seus planos", icon: "🗂️", action: () => openModuleInfo("Matrículas", "Visualize seus planos ativos, vigência e modalidades do aluno.") },
+      { title: "Eventos", sub: "Veja os eventos", icon: "🎈", action: () => openModuleInfo("Eventos", "Calendário de avaliações coletivas, desafios e eventos especiais.") },
+      { title: "Contato", sub: "Fale conosco", icon: "📞", action: () => openModuleInfo("Contato", "Canais oficiais de contato, WhatsApp e localização do MR - Centro de Desenvolvimento e Aperfeiçoamento Motor.") }
+    ];
+
+    function toggleQuickRegisterOnLogin(forceState) {
+      const form = document.getElementById("quick-register-login-form");
+      if (!form) return;
+      const shouldShow = typeof forceState === "boolean" ? forceState : form.classList.contains("hidden");
+      form.classList.toggle("hidden", !shouldShow);
+      document.getElementById("ql-error")?.classList.add("hidden");
+    }
+
+    function setLoginMode(mode) {
+      const isStudent = mode === "student";
+      const stForm = document.getElementById("student-login-form");
+      const adForm = document.getElementById("login-form");
+      const btnSt = document.getElementById("tab-login-student");
+      const btnAd = document.getElementById("tab-login-admin");
+
+      if (!stForm || !adForm || !btnSt || !btnAd) return;
+
+      stForm.classList.toggle("hidden", !isStudent);
+      adForm.classList.toggle("hidden", isStudent);
+      if (!isStudent) toggleQuickRegisterOnLogin(false);
+
+      document.getElementById("student-login-error")?.classList.add("hidden");
+      document.getElementById("login-error")?.classList.add("hidden");
+
+      if (isStudent) {
+        btnSt.className = "py-2 rounded-lg text-xs font-extrabold uppercase tracking-wide bg-orange text-white shadow-sm transition cursor-pointer";
+        btnAd.className = "py-2 rounded-lg text-xs font-extrabold uppercase tracking-wide text-slate-600 hover:text-navy transition cursor-pointer";
+      } else {
+        btnAd.className = "py-2 rounded-lg text-xs font-extrabold uppercase tracking-wide bg-navy text-white shadow-sm transition cursor-pointer";
+        btnSt.className = "py-2 rounded-lg text-xs font-extrabold uppercase tracking-wide text-slate-600 hover:text-navy transition cursor-pointer";
+        setTimeout(() => document.getElementById("login-email")?.focus(), 50);
+      }
+    }
+
+    function todayISO() {
+      return new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().split("T")[0];
+    }
+
+    function nowTimeBR() {
+      return new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+    }
+
+    function formatCurrencyBRL(v) {
+      return (Number(v) || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+    }
+
+    function renderFullMenu() {
+      const container = document.getElementById("full-menu-list");
+      container.innerHTML = "";
+      ALL_MENU_ITEMS
+        .filter(item => authRole === "admin" || !item.adminOnly)
+        .forEach(item => {
+          const btn = document.createElement("button");
+          btn.className = "flex items-center gap-3 p-3 rounded-xl border border-slate-200 hover:border-orange hover:bg-orange/5 text-left transition cursor-pointer";
+          btn.onclick = item.action;
+          btn.innerHTML = `
+            <div class="w-10 h-10 rounded-xl bg-navy/10 text-navy flex items-center justify-center text-lg shrink-0">${item.icon}</div>
+            <div>
+              <div class="text-sm font-bold text-navy">${esc(item.title)}</div>
+              <div class="text-xs text-slate-500">${esc(item.sub)}</div>
+            </div>
+          `;
+          container.appendChild(btn);
+        });
+    }
+
+    function applyRolePermissionsUI() {
+      const isAdmin = authRole === "admin";
+      document.getElementById("btn-role-toggle").classList.toggle("hidden", !isAdmin);
+      document.getElementById("btn-header-new-student").classList.toggle("hidden", !isAdmin);
+      document.getElementById("btn-mobile-new-student").classList.toggle("hidden", !isAdmin);
+      document.getElementById("admin-student-selector-wrap").classList.toggle("hidden", !isAdmin);
+      document.getElementById("student-logged-banner").classList.toggle("hidden", isAdmin);
+
+      document.getElementById("nav-home").classList.toggle("hidden", !isAdmin);
+      document.getElementById("btn-new-eval-admin").classList.toggle("hidden", !isAdmin);
+      document.getElementById("btn-toggle-pay-status").classList.toggle("hidden", !isAdmin);
+      document.getElementById("form-new-payment").classList.toggle("hidden", !isAdmin);
+      document.getElementById("rep-scope-wrap").classList.toggle("hidden", !isAdmin);
+      if (!isAdmin) document.getElementById("rep-scope").value = "selected";
+    }
+
+    async function tryAutoStudentAuth() {
+      const rawAuto = localStorage.getItem(STUDENT_AUTO_KEY) || sessionStorage.getItem(STUDENT_SESSION_KEY);
+      if (!rawAuto) return false;
+      try {
+        const parsed = JSON.parse(rawAuto);
+        if (!parsed || !parsed.id) return false;
+        await enterAsStudent(parsed, true);
+        return true;
+      } catch (e) {
+        localStorage.removeItem(STUDENT_AUTO_KEY);
+        sessionStorage.removeItem(STUDENT_SESSION_KEY);
+        return false;
+      }
+    }
+
+    auth.onAuthStateChanged(async (user) => {
+      if (user && !user.isAnonymous) {
+        authRole = "admin";
+        loggedStudentAccount = null;
+        sessionStorage.removeItem(STUDENT_SESSION_KEY);
+        document.getElementById("login-screen").classList.add("hidden");
+        document.getElementById("app-shell").classList.remove("hidden");
+        document.getElementById("prof-email-display").textContent = "Admin: " + user.email;
+        document.getElementById("pay-date").value = todayISO();
+        applyRolePermissionsUI();
+        renderFullMenu();
+        startIdleTimer();
+        await loadStudents();
+        switchTab("home");
+      } else {
+        if (authRole === "student" && loggedStudentAccount) return;
+        const autoLogged = await tryAutoStudentAuth();
+        if (!autoLogged) {
+          document.getElementById("login-screen").classList.remove("hidden");
+          document.getElementById("app-shell").classList.add("hidden");
+          stopIdleTimer();
+          clearSessionData();
+        }
+      }
+    });
+
+    document.getElementById("login-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const email = document.getElementById("login-email").value.trim();
+      const pass = document.getElementById("login-password").value;
+      const errBox = document.getElementById("login-error");
+      const btn = document.getElementById("btn-login");
+
+      errBox.classList.add("hidden");
+      btn.disabled = true;
+      btn.textContent = "Autenticando...";
+
+      try {
+        sessionStorage.removeItem(STUDENT_SESSION_KEY);
+        localStorage.removeItem(STUDENT_AUTO_KEY);
+        await auth.signInWithEmailAndPassword(email, pass);
+      } catch (err) {
+        const msgs = {
+          "auth/too-many-requests": "Muitas tentativas. Aguarde alguns minutos e tente novamente.",
+          "auth/network-request-failed": "Sem conexão com a internet. Verifique sua rede."
+        };
+        errBox.textContent = msgs[err.code] || "E-mail ou senha inválidos.";
+        errBox.classList.remove("hidden");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Entrar como Administrador";
+      }
+    });
+
+    document.getElementById("student-login-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const usuarioDigitado = normUser(document.getElementById("student-login-user").value);
+      const senhaDigitada = document.getElementById("student-login-password").value.trim();
+      const autoLogin = document.getElementById("student-auto-login")?.checked ?? true;
+      const errBox = document.getElementById("student-login-error");
+      const btn = document.getElementById("btn-student-login");
+
+      errBox.classList.add("hidden");
+      if (!usuarioDigitado || !senhaDigitada) {
+        errBox.textContent = "Informe seu usuário e senha.";
+        errBox.classList.remove("hidden");
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = "Entrando...";
+
+      try {
+        if (!auth.currentUser) {
+          try { await auth.signInAnonymously(); } catch (_) {}
+        }
+
+        const snap = await db.collection("alunos").where("usuario", "==", usuarioDigitado).limit(1).get();
+        if (snap.empty) {
+          errBox.textContent = "Usuário ou senha inválidos.";
+          errBox.classList.remove("hidden");
+          return;
+        }
+
+        const doc = snap.docs[0];
+        const studentData = { id: doc.id, ...doc.data() };
+        if (String(studentData.senha || "").trim() !== senhaDigitada) {
+          errBox.textContent = "Usuário ou senha inválidos.";
+          errBox.classList.remove("hidden");
+          return;
+        }
+
+        const sessionPayload = JSON.stringify({
+          id: studentData.id,
+          usuario: usuarioDigitado,
+          senha: senhaDigitada
+        });
+        sessionStorage.setItem(STUDENT_SESSION_KEY, sessionPayload);
+        if (autoLogin) {
+          localStorage.setItem(STUDENT_AUTO_KEY, sessionPayload);
+        } else {
+          localStorage.removeItem(STUDENT_AUTO_KEY);
+        }
+
+        await enterAsStudent(studentData, false);
+      } catch (err) {
+        console.error("Erro no login do aluno:", err);
+        errBox.textContent = "Não foi possível validar o acesso. Verifique as permissões do banco ou tente novamente.";
+        errBox.classList.remove("hidden");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Acessar Área do Aluno";
+      }
+    });
+
+    document.getElementById("quick-register-login-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const nome = document.getElementById("ql-name").value.trim();
+      const usuario = normUser(document.getElementById("ql-username").value);
+      const senha = document.getElementById("ql-password").value.trim();
+      const altura = parseFloat(document.getElementById("ql-height").value) || 1.70;
+      const telefone = document.getElementById("ql-phone").value.trim();
+      const errBox = document.getElementById("ql-error");
+      const btn = document.getElementById("btn-ql-submit");
+
+      errBox.classList.add("hidden");
+      if (!nome || !usuario || !senha) {
+        errBox.textContent = "Preencha nome, usuário e senha.";
+        errBox.classList.remove("hidden");
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = "Cadastrando...";
+
+      try {
+        if (!auth.currentUser) {
+          try { await auth.signInAnonymously(); } catch (_) {}
+        }
+
+        const dupSnap = await db.collection("alunos").where("usuario", "==", usuario).limit(1).get();
+        if (!dupSnap.empty) {
+          errBox.textContent = "Este usuário já existe. Escolha outro usuário.";
+          errBox.classList.remove("hidden");
+          return;
+        }
+
+        const novoAluno = {
+          nome,
+          usuario,
+          senha,
+          nascimento: "",
+          sexo: "M",
+          altura,
+          telefone,
+          objetivo: "",
+          statusPagamento: "Em dia",
+          fichaTreino: "",
+          totalAcessos: 0,
+          checkInAberto: false,
+          criadoEm: firebase.firestore.FieldValue.serverTimestamp()
+        };
+
+        const docRef = await db.collection("alunos").add(novoAluno);
+        const created = { id: docRef.id, ...novoAluno };
+        const sessionPayload = JSON.stringify({ id: created.id, usuario, senha });
+        sessionStorage.setItem(STUDENT_SESSION_KEY, sessionPayload);
+        localStorage.setItem(STUDENT_AUTO_KEY, sessionPayload);
+        e.target.reset();
+        toggleQuickRegisterOnLogin(false);
+        await enterAsStudent(created, false);
+      } catch (err) {
+        console.error(err);
+        errBox.textContent = "Não foi possível cadastrar: " + (err.code || err.message);
+        errBox.classList.remove("hidden");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Cadastrar e Entrar como Aluno";
+      }
+    });
+
+    async function enterAsStudent(studentRef, fromReload) {
+      if (fromReload) {
+        if (!auth.currentUser) {
+          try { await auth.signInAnonymously(); } catch (_) {}
+        }
+        const doc = await db.collection("alunos").doc(studentRef.id).get();
+        if (!doc.exists) {
+          sessionStorage.removeItem(STUDENT_SESSION_KEY);
+          localStorage.removeItem(STUDENT_AUTO_KEY);
+          return;
+        }
+        const dbData = doc.data();
+        if (studentRef.senha && dbData.senha && String(dbData.senha).trim() !== String(studentRef.senha).trim()) {
+          sessionStorage.removeItem(STUDENT_SESSION_KEY);
+          localStorage.removeItem(STUDENT_AUTO_KEY);
+          return;
+        }
+        studentRef = { id: doc.id, ...dbData };
+      }
+
+      authRole = "student";
+      isStudentViewMode = true;
+      loggedStudentAccount = studentRef;
+      studentsList = [studentRef];
+      currentStudentId = studentRef.id;
+
+      document.getElementById("login-screen").classList.add("hidden");
+      document.getElementById("app-shell").classList.remove("hidden");
+      document.getElementById("prof-email-display").textContent = "Área do Aluno • @" + esc(studentRef.usuario || "");
+      document.getElementById("student-logged-name-label").textContent = studentRef.nome;
+
+      applyRolePermissionsUI();
+      renderFullMenu();
+      startIdleTimer();
+      await selectStudent(studentRef.id);
+      switchTab("aluno");
+    }
+
+    async function logoutUser() {
+      sessionStorage.removeItem(STUDENT_SESSION_KEY);
+      localStorage.removeItem(STUDENT_AUTO_KEY);
+      authRole = null;
+      loggedStudentAccount = null;
+      if (auth.currentUser) {
+        await auth.signOut();
+      } else {
+        document.getElementById("login-screen").classList.remove("hidden");
+        document.getElementById("app-shell").classList.add("hidden");
+        stopIdleTimer();
+        clearSessionData();
+      }
+    }
+
+    function toggleRoleMode() {
+      if (authRole !== "admin") return;
+      isStudentViewMode = !isStudentViewMode;
+      const btn = document.getElementById("btn-role-toggle");
+
+      if (isStudentViewMode) {
+        btn.textContent = "🛠️ Visão Professor / Admin";
+        btn.classList.remove("bg-white/15");
+        btn.classList.add("bg-orange", "text-white");
+        switchTab("aluno");
+      } else {
+        btn.textContent = "🎓 Visualizar Área do Aluno";
+        btn.classList.remove("bg-orange");
+        btn.classList.add("bg-white/15");
+        switchTab("home");
+      }
+    }
+
+    async function loadStudents() {
+      if (authRole !== "admin") return;
+      const select = document.getElementById("global-student-select");
+      try {
+        const snap = await db.collection("alunos").orderBy("nome").get();
+        studentsList = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+
+        if (studentsList.length === 0) {
+          select.innerHTML = `<option value="" class="text-slate-800">Nenhum aluno cadastrado (Cadastre na tela inicial)</option>`;
+          currentStudentId = null;
+          updateStudentUI();
+          renderStudentPortal();
+          renderPaymentsSummary();
+          return;
+        }
+
+        select.innerHTML = studentsList.map(st =>
+          `<option value="${st.id}" class="text-slate-800">${esc(st.nome)}${st.usuario ? ` (@${esc(st.usuario)})` : ""}</option>`
+        ).join("");
+
+        if (!currentStudentId || !studentsList.some(s => s.id === currentStudentId)) {
+          currentStudentId = studentsList[0].id;
+        }
+        select.value = currentStudentId;
+        await selectStudent(currentStudentId);
+      } catch (err) {
+        console.error("Erro ao carregar alunos:", err);
+        alert("Não foi possível carregar os alunos. Verifique sua conexão e se sua conta tem permissão de acesso.");
+      }
+    }
+
+    async function selectStudent(studentId) {
+      currentStudentId = studentId;
+      updateStudentUI();
+      if (studentId) {
+        await Promise.all([
+          loadEvaluations(studentId),
+          loadAccessLogs(studentId),
+          loadPayments(studentId)
+        ]);
+        renderStudentPortal();
+        renderReport();
+      }
+    }
+
+    function updateStudentUI() {
+      const st = studentsList.find(s => s.id === currentStudentId);
+      const nameEl = document.getElementById("home-student-name");
+      const credEl = document.getElementById("home-credentials-status");
+      const profileBox = document.getElementById("profile-details-box");
+      const trainInput = document.getElementById("training-notes-input");
+      const payDue = document.getElementById("payment-due-label");
+
+      if (!st) {
+        nameEl.textContent = "Nenhum aluno selecionado";
+        credEl.textContent = "";
+        trainInput.value = "";
+        profileBox.innerHTML = `<p class="text-slate-500 text-xs">Cadastre um aluno no formulário direto na tela inicial.</p>`;
+        document.getElementById("admin-access-table").innerHTML = "";
+        return;
+      }
+
+      nameEl.textContent = st.nome;
+      credEl.innerHTML = st.usuario
+        ? `Login do aluno: <strong>@${esc(st.usuario)}</strong> • Senha: <strong>${esc(st.senha || "—")}</strong>`
+        : `<span class="text-orange font-bold">Sem usuário/senha de aluno cadastrado</span>`;
+
+      profileBox.innerHTML = `
+        <div class="p-3 bg-slate-50 rounded-xl"><span class="text-[11px] font-bold text-slate-400 block">NOME</span><strong class="text-navy">${esc(st.nome)}</strong></div>
+        <div class="p-3 bg-slate-50 rounded-xl"><span class="text-[11px] font-bold text-slate-400 block">USUÁRIO DE ACESSO</span><strong class="text-orange">${st.usuario ? "@" + esc(st.usuario) : "Não definido"}</strong></div>
+        <div class="p-3 bg-slate-50 rounded-xl"><span class="text-[11px] font-bold text-slate-400 block">ALTURA</span><strong class="text-navy">${esc(st.altura) || "-"} m</strong></div>
+        <div class="p-3 bg-slate-50 rounded-xl"><span class="text-[11px] font-bold text-slate-400 block">NASCIMENTO / SEXO</span><strong class="text-navy">${st.nascimento ? formatDateBR(st.nascimento) : "-"} (${esc(st.sexo) || "-"})</strong></div>
+        <div class="p-3 bg-slate-50 rounded-xl"><span class="text-[11px] font-bold text-slate-400 block">TELEFONE</span><strong class="text-navy">${esc(st.telefone) || "-"}</strong></div>
+        <div class="p-3 bg-slate-50 rounded-xl"><span class="text-[11px] font-bold text-slate-400 block">OBJETIVO</span><strong class="text-navy">${esc(st.objetivo) || "Não informado"}</strong></div>
+      `;
+
+      document.getElementById("edit-st-username").value = st.usuario || "";
+      document.getElementById("edit-st-password").value = st.senha || "";
+
+      trainInput.value = st.fichaTreino || "";
+      payDue.textContent = "Situação: " + (st.statusPagamento || "Em dia");
+      payDue.className = "text-sm font-extrabold mt-0.5 " + (st.statusPagamento === "Pendente" ? "text-red-600" : "text-emerald-600");
+    }
+
+    async function createStudentRecord({ nome, usuario, senha, nascimento, sexo, altura, telefone, objetivo }) {
+      const cleanUser = normUser(usuario);
+      const cleanPass = String(senha || "").trim();
+      const cleanName = String(nome || "").trim();
+
+      if (!cleanName) throw new Error("Informe o nome do aluno.");
+      if (!cleanUser || !cleanPass) throw new Error("Informe o usuário e a senha do aluno.");
+      if (studentsList.some(s => normUser(s.usuario) === cleanUser)) {
+        throw new Error("Já existe um aluno cadastrado com este usuário.");
+      }
+
+      const novoAluno = {
+        nome: cleanName,
+        usuario: cleanUser,
+        senha: cleanPass,
+        nascimento: nascimento || "",
+        sexo: sexo || "M",
+        altura: parseFloat(altura) || 1.70,
+        telefone: String(telefone || "").trim(),
+        objetivo: String(objetivo || "").trim(),
+        statusPagamento: "Em dia",
+        fichaTreino: "",
+        totalAcessos: 0,
+        checkInAberto: false,
+        criadoEm: firebase.firestore.FieldValue.serverTimestamp()
+      };
+
+      const docRef = await db.collection("alunos").add(novoAluno);
+      return { id: docRef.id, ...novoAluno };
+    }
+
+    document.getElementById("form-home-new-student").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (authRole !== "admin") return alert("Apenas o administrador pode cadastrar pela tela Home.");
+
+      const btn = document.getElementById("btn-home-save-student");
+      btn.disabled = true;
+      btn.textContent = "Salvando...";
+
+      try {
+        const created = await createStudentRecord({
+          nome: document.getElementById("home-st-name").value,
+          usuario: document.getElementById("home-st-username").value,
+          senha: document.getElementById("home-st-password").value,
+          altura: document.getElementById("home-st-height").value,
+          objetivo: document.getElementById("home-st-goal").value
+        });
+        e.target.reset();
+        currentStudentId = created.id;
+        await loadStudents();
+        alert(`Aluno "${created.nome}" cadastrado com sucesso!`);
+      } catch (err) {
+        console.error(err);
+        alert(err.message || "Não foi possível salvar o aluno.");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "+ Cadastrar Aluno Agora";
+      }
+    });
+
+    document.getElementById("form-new-student").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = e.target.querySelector('[type="submit"]');
+      btn.disabled = true;
+      try {
+        const created = await createStudentRecord({
+          nome: document.getElementById("st-name").value,
+          usuario: document.getElementById("st-username").value,
+          senha: document.getElementById("st-password").value,
+          nascimento: document.getElementById("st-birth").value,
+          sexo: document.getElementById("st-gender").value,
+          altura: document.getElementById("st-height").value,
+          telefone: document.getElementById("st-phone").value,
+          objetivo: document.getElementById("st-goal").value
+        });
+        closeModal("modal-student");
+        e.target.reset();
+        currentStudentId = created.id;
+        await loadStudents();
+        alert(`Aluno "${created.nome}" cadastrado com sucesso!`);
+      } catch (err) {
+        console.error(err);
+        alert(err.message || "Não foi possível salvar o aluno.");
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    document.getElementById("form-update-credentials").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (authRole !== "admin" || !currentStudentId) return;
+      const usuario = normUser(document.getElementById("edit-st-username").value);
+      const senha = document.getElementById("edit-st-password").value.trim();
+
+      if (!usuario || !senha) return alert("Preencha usuário e senha.");
+      if (studentsList.some(s => s.id !== currentStudentId && normUser(s.usuario) === usuario)) {
+        return alert("Este usuário já está em uso por outro aluno.");
+      }
+
+      try {
+        await db.collection("alunos").doc(currentStudentId).update({ usuario, senha });
+        const st = studentsList.find(s => s.id === currentStudentId);
+        if (st) { st.usuario = usuario; st.senha = senha; }
+        updateStudentUI();
+        const select = document.getElementById("global-student-select");
+        select.innerHTML = studentsList.map(s =>
+          `<option value="${s.id}" class="text-slate-800">${esc(s.nome)}${s.usuario ? ` (@${esc(s.usuario)})` : ""}</option>`
+        ).join("");
+        select.value = currentStudentId;
+        alert("Usuário e senha do aluno atualizados!");
+      } catch (err) {
+        console.error(err);
+        alert("Erro ao atualizar credenciais: " + (err.code || err.message));
+      }
+    });
+
+    async function saveTrainingNotes() {
+      if (!currentStudentId) return alert("Selecione um aluno primeiro.");
+      const texto = document.getElementById("training-notes-input").value;
+      try {
+        await db.collection("alunos").doc(currentStudentId).update({ fichaTreino: texto });
+        const st = studentsList.find(s => s.id === currentStudentId);
+        if (st) st.fichaTreino = texto;
+        renderStudentPortal();
+        alert("Ficha de treino salva com sucesso!");
+      } catch (err) {
+        console.error(err);
+        alert("Não foi possível salvar a ficha. Verifique sua conexão e permissões. (" + (err.code || err.message) + ")");
+      }
+    }
+
+    async function togglePaymentStatus() {
+      if (!currentStudentId) return alert("Selecione um aluno primeiro.");
+      const st = studentsList.find(s => s.id === currentStudentId);
+      const novoStatus = st.statusPagamento === "Pendente" ? "Em dia" : "Pendente";
+      try {
+        await db.collection("alunos").doc(currentStudentId).update({ statusPagamento: novoStatus });
+        st.statusPagamento = novoStatus;
+        updateStudentUI();
+        renderStudentPortal();
+      } catch (err) {
+        console.error(err);
+        alert("Não foi possível alterar o status. Verifique sua conexão e permissões. (" + (err.code || err.message) + ")");
+      }
+    }
+
+    async function loadAccessLogs(studentId) {
+      try {
+        const snap = await db.collection("alunos").doc(studentId).collection("acessos").orderBy("criadoEm", "desc").get();
+        if (studentId !== currentStudentId) return;
+        currentAccessLogs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        allStudentsAccessMap[studentId] = currentAccessLogs;
+        renderAccessUI();
+      } catch (err) {
+        console.error("Erro ao carregar acessos:", err);
+        currentAccessLogs = [];
+        renderAccessUI();
+      }
+    }
+
+    function getOpenVisit() {
+      return currentAccessLogs.find(a => !a.horaSaida) || null;
+    }
+
+    async function handleCheckInOut() {
+      if (!currentStudentId) return alert("Selecione ou cadastre um aluno primeiro.");
+      const openVisit = getOpenVisit();
+      await registerVisitEvent(openVisit ? "checkout" : "checkin");
+    }
+
+    async function registerVisitEvent(type) {
+      if (!currentStudentId) return alert("Selecione ou cadastre um aluno primeiro.");
+      const st = studentsList.find(s => s.id === currentStudentId);
+      const nowDate = todayISO();
+      const nowTime = nowTimeBR();
+      const openVisit = getOpenVisit();
+
+      try {
+        if (type === "checkin") {
+          if (openVisit) {
+            return alert(`${st?.nome || "O aluno"} já possui um check-in aberto (${openVisit.horaEntrada || ""}). Faça o check-out primeiro.`);
+          }
+          const entryDoc = {
+            data: nowDate,
+            horaEntrada: nowTime,
+            horaSaida: "",
+            duracaoMin: 0,
+            origem: authRole === "student" || isStudentViewMode ? "Área do Aluno" : "Professor/Admin",
+            criadoEm: firebase.firestore.FieldValue.serverTimestamp()
+          };
+          await db.collection("alunos").doc(currentStudentId).collection("acessos").add(entryDoc);
+          const novoTotal = (st?.totalAcessos || 0) + 1;
+          await db.collection("alunos").doc(currentStudentId).update({
+            totalAcessos: novoTotal,
+            ultimoAcesso: `${nowDate} ${nowTime}`,
+            checkInAberto: true
+          });
+          if (st) {
+            st.totalAcessos = novoTotal;
+            st.ultimoAcesso = `${nowDate} ${nowTime}`;
+            st.checkInAberto = true;
+          }
+        } else {
+          if (!openVisit) {
+            return alert("Não há check-in aberto para fazer check-out.");
+          }
+          let duracaoMin = 0;
+          if (openVisit.horaEntrada && openVisit.horaEntrada.includes(":")) {
+            const [h1, m1] = openVisit.horaEntrada.split(":").map(Number);
+            const [h2, m2] = nowTime.split(":").map(Number);
+            const diff = (h2 * 60 + m2) - (h1 * 60 + m1);
+            duracaoMin = diff > 0 ? diff : 1;
+          }
+          await db.collection("alunos").doc(currentStudentId).collection("acessos").doc(openVisit.id).update({
+            horaSaida: nowTime,
+            duracaoMin
+          });
+          await db.collection("alunos").doc(currentStudentId).update({
+            checkInAberto: false
+          });
+          if (st) st.checkInAberto = false;
+        }
+
+        await loadAccessLogs(currentStudentId);
+        renderStudentPortal();
+        renderReport();
+      } catch (err) {
+        console.error(err);
+        alert("Não foi possível registrar o acesso. Verifique sua conexão e permissões. (" + (err.code || err.message) + ")");
+      }
+    }
+
+    function renderAccessUI() {
+      const totalVisits = currentAccessLogs.length;
+      const monthPrefix = todayISO().slice(0, 7);
+      const monthVisits = currentAccessLogs.filter(a => (a.data || "").startsWith(monthPrefix)).length;
+      const openVisit = getOpenVisit();
+
+      document.getElementById("header-visit-count").textContent = `Acessos: ${totalVisits}`;
+      const headBtn = document.getElementById("btn-header-checkin");
+      const portalBtn = document.getElementById("btn-portal-checkin");
+
+      if (openVisit) {
+        headBtn.textContent = "Check-out";
+        headBtn.classList.remove("bg-orange", "hover:bg-orange-dark");
+        headBtn.classList.add("bg-amber-600", "hover:bg-amber-700");
+        portalBtn.textContent = "⏹ Fazer Check-out Agora";
+      } else {
+        headBtn.textContent = "Check-in";
+        headBtn.classList.remove("bg-amber-600", "hover:bg-amber-700");
+        headBtn.classList.add("bg-orange", "hover:bg-orange-dark");
+        portalBtn.textContent = "▶ Fazer Check-in Agora";
+      }
+
+      document.getElementById("home-access-status").textContent =
+        `Frequência: ${totalVisits} acesso(s) registrado(s) (${monthVisits} neste mês)${openVisit ? " • Check-in em aberto" : ""}.`;
+
+      document.getElementById("portal-total-visits").textContent = String(totalVisits);
+      document.getElementById("portal-month-visits").textContent = `${monthVisits} neste mês`;
+
+      const presEl = document.getElementById("portal-presence-status");
+      const lastEl = document.getElementById("portal-last-access");
+      if (openVisit) {
+        presEl.textContent = "Na Academia";
+        presEl.className = "text-sm font-extrabold text-orange mt-1";
+        lastEl.textContent = `Entrada: ${formatDateBR(openVisit.data)} às ${esc(openVisit.horaEntrada)}`;
+      } else if (currentAccessLogs.length > 0) {
+        const last = currentAccessLogs[0];
+        presEl.textContent = "Check-out Realizado";
+        presEl.className = "text-sm font-extrabold text-emerald-300 mt-1";
+        lastEl.textContent = `Último: ${formatDateBR(last.data)} (${esc(last.horaEntrada)}–${esc(last.horaSaida || "aberto")})`;
+      } else {
+        presEl.textContent = "Sem visitas";
+        presEl.className = "text-sm font-extrabold text-slate-200 mt-1";
+        lastEl.textContent = "Nenhum acesso ainda";
+      }
+
+      const tableHtml = buildAccessHistoryTable(currentAccessLogs);
+      document.getElementById("student-access-history").innerHTML = tableHtml;
+      document.getElementById("admin-access-table").innerHTML = tableHtml;
+    }
+
+    function buildAccessHistoryTable(logs) {
+      if (!logs || logs.length === 0) {
+        return `<div class="p-4 text-xs text-slate-500 text-center">Nenhum registro de check-in / check-out encontrado.</div>`;
+      }
+      const rows = logs.slice(0, 25).map(a => `
+        <tr class="zebra-row border-b border-slate-100 text-xs">
+          <td class="py-2 px-3 font-semibold text-navy">${formatDateBR(a.data)}</td>
+          <td class="py-2 px-3">${esc(a.horaEntrada || "—")}</td>
+          <td class="py-2 px-3">${a.horaSaida ? esc(a.horaSaida) : `<span class="text-orange font-bold">Em aberto</span>`}</td>
+          <td class="py-2 px-3">${a.duracaoMin ? `${esc(a.duracaoMin)} min` : "—"}</td>
+          <td class="py-2 px-3 text-slate-500">${esc(a.origem || "Sistema")}</td>
+        </tr>
+      `).join("");
+
+      return `
+        <table class="w-full border-collapse text-left">
+          <thead>
+            <tr class="bg-navy text-white text-[11px] uppercase">
+              <th class="py-2 px-3">Data</th>
+              <th class="py-2 px-3">Check-in</th>
+              <th class="py-2 px-3">Check-out</th>
+              <th class="py-2 px-3">Tempo</th>
+              <th class="py-2 px-3">Registro</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      `;
+    }
+
+    async function loadPayments(studentId) {
+      try {
+        const snap = await db.collection("alunos").doc(studentId).collection("pagamentos").orderBy("data", "desc").get();
+        if (studentId !== currentStudentId) return;
+        currentPayments = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        allStudentsPaymentsMap[studentId] = currentPayments;
+        renderPaymentsSummary();
+      } catch (err) {
+        console.error("Erro ao carregar pagamentos:", err);
+        currentPayments = [];
+        renderPaymentsSummary();
+      }
+    }
+
+    document.getElementById("form-new-payment").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (authRole !== "admin" || !currentStudentId) return alert("Selecione ou cadastre um aluno primeiro.");
+
+      const paymentDoc = {
+        data: document.getElementById("pay-date").value,
+        referencia: document.getElementById("pay-ref").value.trim(),
+        valor: parseFloat(document.getElementById("pay-amount").value) || 0,
+        status: document.getElementById("pay-status").value,
+        metodo: document.getElementById("pay-method").value,
+        observacao: document.getElementById("pay-notes").value.trim(),
+        criadoEm: firebase.firestore.FieldValue.serverTimestamp()
+      };
+
+      const btn = e.target.querySelector('[type="submit"]');
+      btn.disabled = true;
+      try {
+        await db.collection("alunos").doc(currentStudentId).collection("pagamentos").add(paymentDoc);
+        if (paymentDoc.status === "Pendente") {
+          await db.collection("alunos").doc(currentStudentId).update({ statusPagamento: "Pendente" });
+          const st = studentsList.find(s => s.id === currentStudentId);
+          if (st) st.statusPagamento = "Pendente";
+        }
+        e.target.reset();
+        document.getElementById("pay-date").value = todayISO();
+        await loadPayments(currentStudentId);
+        updateStudentUI();
+        renderStudentPortal();
+        renderReport();
+      } catch (err) {
+        console.error(err);
+        alert("Não foi possível salvar o pagamento. Verifique sua conexão e permissões. (" + (err.code || err.message) + ")");
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    async function toggleSinglePaymentStatus(paymentId, currentStatus) {
+      if (authRole !== "admin" || !currentStudentId || !paymentId) return;
+      const nextStatus = currentStatus === "Pago" ? "Pendente" : "Pago";
+      try {
+        await db.collection("alunos").doc(currentStudentId).collection("pagamentos").doc(paymentId).update({
+          status: nextStatus
+        });
+        await loadPayments(currentStudentId);
+        renderStudentPortal();
+        renderReport();
+      } catch (err) {
+        console.error(err);
+        alert("Não foi possível atualizar o status do pagamento.");
+      }
+    }
+
+    async function deletePaymentEntry(paymentId) {
+      if (authRole !== "admin" || !currentStudentId || !paymentId) return;
+      if (!confirm("Deseja excluir este lançamento de pagamento?")) return;
+      try {
+        await db.collection("alunos").doc(currentStudentId).collection("pagamentos").doc(paymentId).delete();
+        await loadPayments(currentStudentId);
+        renderStudentPortal();
+        renderReport();
+      } catch (err) {
+        console.error(err);
+        alert("Não foi possível excluir o pagamento.");
+      }
+    }
+
+    function renderPaymentsSummary() {
+      const paidSum = currentPayments.filter(p => p.status === "Pago").reduce((acc, p) => acc + (Number(p.valor) || 0), 0);
+      const pendingSum = currentPayments.filter(p => p.status !== "Pago").reduce((acc, p) => acc + (Number(p.valor) || 0), 0);
+
+      document.getElementById("payment-total-paid").textContent = formatCurrencyBRL(paidSum);
+      document.getElementById("payment-total-pending").textContent = formatCurrencyBRL(pendingSum);
+      document.getElementById("portal-paid-sum").textContent = `Pago: ${formatCurrencyBRL(paidSum)}`;
+
+      const st = studentsList.find(s => s.id === currentStudentId);
+      const badge = document.getElementById("portal-payment-badge");
+      if (st) {
+        badge.textContent = st.statusPagamento || "Em dia";
+        badge.className = "text-sm font-extrabold mt-1 " + (st.statusPagamento === "Pendente" ? "text-orange" : "text-emerald-300");
+      }
+
+      const isAdmin = authRole === "admin";
+      const tableContainer = document.getElementById("payments-history-table");
+      if (!currentPayments.length) {
+        tableContainer.innerHTML = `<div class="p-4 text-xs text-slate-500 text-center">Nenhum pagamento registrado para este aluno.</div>`;
+      } else {
+        tableContainer.innerHTML = `
+          <table class="w-full border-collapse text-left">
+            <thead>
+              <tr class="bg-navy text-white text-[11px] uppercase">
+                <th class="py-2 px-3">Data</th>
+                <th class="py-2 px-3">Referência</th>
+                <th class="py-2 px-3">Forma</th>
+                <th class="py-2 px-3 text-right">Valor</th>
+                <th class="py-2 px-3 text-center">Status</th>
+                ${isAdmin ? `<th class="py-2 px-3 text-right no-print">Ações</th>` : ""}
+              </tr>
+            </thead>
+            <tbody>
+              ${currentPayments.map(p => `
+                <tr class="zebra-row border-b border-slate-100 text-xs">
+                  <td class="py-2 px-3 font-semibold text-navy">${formatDateBR(p.data)}</td>
+                  <td class="py-2 px-3">
+                    <div class="font-bold text-slate-800">${esc(p.referencia)}</div>
+                    ${p.observacao ? `<div class="text-[11px] text-slate-500">${esc(p.observacao)}</div>` : ""}
+                  </td>
+                  <td class="py-2 px-3 text-slate-600">${esc(p.metodo || "—")}</td>
+                  <td class="py-2 px-3 text-right font-extrabold text-navy">${formatCurrencyBRL(p.valor)}</td>
+                  <td class="py-2 px-3 text-center">
+                    <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${p.status === "Pago" ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-700"}">
+                      ${esc(p.status)}
+                    </span>
+                  </td>
+                  ${isAdmin ? `
+                    <td class="py-2 px-3 text-right whitespace-nowrap no-print">
+                      <button onclick="toggleSinglePaymentStatus('${p.id}', '${esc(p.status)}')" class="text-navy hover:text-orange font-bold mr-2 cursor-pointer" title="Alternar status">↻</button>
+                      <button onclick="deletePaymentEntry('${p.id}')" class="text-red-500 hover:text-red-700 font-bold cursor-pointer" title="Excluir">✕</button>
+                    </td>
+                  ` : ""}
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        `;
+      }
+
+      const preview = document.getElementById("student-payments-preview");
+      if (!currentPayments.length) {
+        preview.innerHTML = `<div class="p-3 bg-slate-50 rounded-xl text-slate-500">Nenhum pagamento registrado.</div>`;
+      } else {
+        preview.innerHTML = currentPayments.slice(0, 4).map(p => `
+          <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+            <div>
+              <div class="font-bold text-navy">${esc(p.referencia)}</div>
+              <div class="text-[11px] text-slate-500">${formatDateBR(p.data)} • ${esc(p.metodo || "")}</div>
+            </div>
+            <div class="text-right">
+              <div class="font-extrabold text-navy">${formatCurrencyBRL(p.valor)}</div>
+              <div class="text-[10px] font-bold ${p.status === "Pago" ? "text-emerald-600" : "text-red-600"}">${esc(p.status)}</div>
+            </div>
+          </div>
+        `).join("");
+      }
+    }
+
+    function renderStudentPortal() {
+      const st = studentsList.find(s => s.id === currentStudentId);
+      const nameEl = document.getElementById("student-portal-name");
+      const metaEl = document.getElementById("student-portal-meta");
+      const metricsEl = document.getElementById("portal-last-metrics");
+      const evalDateEl = document.getElementById("portal-last-eval-date");
+      const trainEl = document.getElementById("student-training-view");
+      const resSummary = document.getElementById("student-results-summary");
+
+      if (!st) {
+        nameEl.textContent = "Selecione um aluno";
+        metaEl.textContent = "Cadastre ou escolha um aluno no topo para visualizar a Área do Aluno.";
+        metricsEl.textContent = "—";
+        evalDateEl.textContent = "Sem avaliação";
+        trainEl.textContent = "Nenhuma ficha cadastrada ainda.";
+        resSummary.innerHTML = "";
+        return;
+      }
+
+      nameEl.textContent = st.nome;
+      metaEl.textContent = `Objetivo: ${st.objetivo || "Desenvolvimento motor"} • Altura: ${esc(st.altura) || "—"} m`;
+      trainEl.textContent = st.fichaTreino || "Nenhuma ficha de treino cadastrada pelo professor ainda.";
+
+      if (currentEvaluations.length > 0) {
+        const last = currentEvaluations[currentEvaluations.length - 1];
+        const first = currentEvaluations[0];
+        metricsEl.textContent = `${last.peso} kg • IMC ${last.imc || "—"}`;
+        evalDateEl.textContent = `Avaliação em ${formatDateBR(last.data)}`;
+
+        const pesoDiff = +(last.peso - first.peso).toFixed(1);
+        const fatDiff = +(last.massaGorda - first.massaGorda).toFixed(1);
+        const leanDiff = +(last.massaMagra - first.massaMagra).toFixed(1);
+
+        resSummary.innerHTML = `
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <div class="text-[10px] font-bold uppercase text-slate-400">Variação de Peso (1ª → Última)</div>
+            <div class="text-sm font-extrabold text-navy mt-0.5">${pesoDiff > 0 ? "+" : ""}${pesoDiff.toFixed(1).replace(".", ",")} kg</div>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <div class="text-[10px] font-bold uppercase text-slate-400">Massa Gorda Atual / Evolução</div>
+            <div class="text-sm font-extrabold text-navy mt-0.5">${last.massaGorda}% (${fatDiff > 0 ? "+" : ""}${fatDiff.toFixed(1).replace(".", ",")}%)</div>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <div class="text-[10px] font-bold uppercase text-slate-400">Massa Magra Atual / Evolução</div>
+            <div class="text-sm font-extrabold text-navy mt-0.5">${last.massaMagra}% (${leanDiff > 0 ? "+" : ""}${leanDiff.toFixed(1).replace(".", ",")}%)</div>
+          </div>
+        `;
+
+        renderStudentPerformanceChart(currentEvaluations);
+      } else {
+        metricsEl.textContent = "—";
+        evalDateEl.textContent = "Sem avaliação";
+        resSummary.innerHTML = `<div class="p-3 rounded-xl bg-slate-50 text-slate-500 sm:col-span-3">Nenhuma avaliação física lançada para exibir gráfico evolutivo.</div>`;
+        if (chartInstances["studentPerformance"]) {
+          chartInstances["studentPerformance"].destroy();
+          delete chartInstances["studentPerformance"];
+        }
+      }
+    }
+
+    function renderStudentPerformanceChart(evals) {
+      const ctx = document.getElementById("studentPerformanceChart");
+      if (!ctx) return;
+      if (chartInstances["studentPerformance"]) chartInstances["studentPerformance"].destroy();
+
+      chartInstances["studentPerformance"] = new Chart(ctx, {
+        type: "line",
+        data: {
+          labels: evals.map(e => formatDateShort(e.data)),
+          datasets: [
+            {
+              label: "Peso (kg)",
+              data: evals.map(e => Number(e.peso) || 0),
+              borderColor: "#1B365D",
+              backgroundColor: "#1B365D",
+              tension: 0.2,
+              pointRadius: 4
+            },
+            {
+              label: "Massa Gorda (%)",
+              data: evals.map(e => Number(e.massaGorda) || 0),
+              borderColor: "#E87722",
+              backgroundColor: "#E87722",
+              tension: 0.2,
+              pointRadius: 4
+            },
+            {
+              label: "Massa Magra (%)",
+              data: evals.map(e => Number(e.massaMagra) || 0),
+              borderColor: "#059669",
+              backgroundColor: "#059669",
+              tension: 0.2,
+              pointRadius: 4
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: "top" } }
+        }
+      });
+    }
+
+    async function loadEvaluations(studentId) {
+      let snap;
+      try {
+        snap = await db.collection("alunos").doc(studentId).collection("avaliacoes").orderBy("data", "asc").get();
+      } catch (err) {
+        console.error(err);
+        return alert("Não foi possível carregar as avaliações. Verifique sua conexão e permissões. (" + (err.code || err.message) + ")");
+      }
+      if (studentId !== currentStudentId) return;
+      currentEvaluations = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+
+      const statusEl = document.getElementById("home-eval-status");
+      const baseSel = document.getElementById("eval-select-base");
+      const currSel = document.getElementById("eval-select-curr");
+
+      if (currentEvaluations.length === 0) {
+        statusEl.textContent = "Nenhuma avaliação física cadastrada para este aluno.";
+        baseSel.innerHTML = `<option>Sem avaliações</option>`;
+        currSel.innerHTML = `<option>Sem avaliações</option>`;
+        const isAdmin = authRole === "admin";
+        document.getElementById("comparison-content").innerHTML = `
+          <div class="bg-white rounded-2xl p-8 text-center card-shadow">
+            <p class="text-sm font-bold text-navy">Nenhuma avaliação registrada ainda.</p>
+            <p class="text-xs text-slate-500 mt-1 ${isAdmin ? "mb-4" : ""}">${isAdmin ? 'Clique em "+ Lançar Avaliação" para inserir a primeira ficha deste aluno.' : "Aguarde o professor lançar sua primeira avaliação física."}</p>
+            ${isAdmin ? `<button onclick="openNewEvalModal()" class="bg-orange text-white text-xs font-bold px-4 py-2.5 rounded-xl cursor-pointer">+ Lançar Primeira Avaliação</button>` : ""}
+          </div>
+        `;
+        renderStudentPortal();
+        return;
+      }
+
+      const ultima = currentEvaluations[currentEvaluations.length - 1];
+      statusEl.innerHTML = `Total de <strong>${currentEvaluations.length}</strong> avaliação(ões) • Última realizada em <strong>${formatDateBR(ultima.data)}</strong>`;
+
+      const optionsHtml = currentEvaluations.map((ev, idx) =>
+        `<option value="${idx}">Avaliação #${idx + 1} — ${formatDateBR(ev.data)} (${esc(ev.peso)} kg)</option>`
+      ).join("");
+
+      baseSel.innerHTML = optionsHtml;
+      currSel.innerHTML = optionsHtml;
+
+      baseSel.value = currentEvaluations.length > 1 ? currentEvaluations.length - 2 : 0;
+      currSel.value = currentEvaluations.length - 1;
+
+      renderComparison();
+      renderStudentPortal();
+    }
+
+    function openNewEvalModal() {
+      if (authRole !== "admin") return;
+      if (!currentStudentId) return alert("Cadastre ou selecione um aluno antes de lançar uma avaliação.");
+      const st = studentsList.find(s => s.id === currentStudentId);
+      document.getElementById("ev-date").value = todayISO();
+      if (st && st.altura) document.getElementById("ev-altura").value = st.altura;
+      document.getElementById("modal-eval").classList.remove("hidden");
+    }
+
+    document.getElementById("form-new-eval").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (authRole !== "admin" || !currentStudentId) return;
+
+      const peso = parseFloat(document.getElementById("ev-peso").value) || 0;
+      const altura = parseFloat(document.getElementById("ev-altura").value) || 1.70;
+      const cintura = parseFloat(document.getElementById("ev-p-cintura").value) || 0;
+      const quadril = parseFloat(document.getElementById("ev-p-quadril").value) || 0;
+
+      const imc = altura > 0 ? +(peso / (altura * altura)).toFixed(1) : 0;
+      const rcq = quadril > 0 ? +(cintura / quadril).toFixed(2) : 0;
+
+      const evalData = {
+        data: document.getElementById("ev-date").value,
+        peso,
+        altura,
+        imc,
+        rcq,
+        massaGorda: parseFloat(document.getElementById("ev-gorda").value) || 0,
+        massaMagra: parseFloat(document.getElementById("ev-magra").value) || 0,
+        iac: parseFloat(document.getElementById("ev-iac").value) || 0,
+        dobras: {
+          subescapular: parseFloat(document.getElementById("ev-dc-subescapular").value) || 0,
+          triceps: parseFloat(document.getElementById("ev-dc-triceps").value) || 0,
+          biceps: parseFloat(document.getElementById("ev-dc-biceps").value) || 0,
+          torax: parseFloat(document.getElementById("ev-dc-torax").value) || 0,
+          axilar: parseFloat(document.getElementById("ev-dc-axilar").value) || 0,
+          suprailiaca: parseFloat(document.getElementById("ev-dc-suprailiaca").value) || 0,
+          abdominal: parseFloat(document.getElementById("ev-dc-abdominal").value) || 0,
+          coxa: parseFloat(document.getElementById("ev-dc-coxa").value) || 0,
+          panturrilha: parseFloat(document.getElementById("ev-dc-panturrilha").value) || 0
+        },
+        diametros: {
+          punho: parseFloat(document.getElementById("ev-diam-punho").value) || 0,
+          femur: parseFloat(document.getElementById("ev-diam-femur").value) || 0
+        },
+        perimetros: {
+          bracoRelE: parseFloat(document.getElementById("ev-p-bracoRelE").value) || 0,
+          bracoRelD: parseFloat(document.getElementById("ev-p-bracoRelD").value) || 0,
+          bracoConE: parseFloat(document.getElementById("ev-p-bracoConE").value) || 0,
+          bracoConD: parseFloat(document.getElementById("ev-p-bracoConD").value) || 0,
+          antebracoE: parseFloat(document.getElementById("ev-p-antebracoE").value) || 0,
+          antebracoD: parseFloat(document.getElementById("ev-p-antebracoD").value) || 0,
+          coxaE: parseFloat(document.getElementById("ev-p-coxaE").value) || 0,
+          coxaD: parseFloat(document.getElementById("ev-p-coxaD").value) || 0,
+          panturrilhaE: parseFloat(document.getElementById("ev-p-panturrilhaE").value) || 0,
+          panturrilhaD: parseFloat(document.getElementById("ev-p-panturrilhaD").value) || 0,
+          toraxRel: parseFloat(document.getElementById("ev-p-toraxRel").value) || 0,
+          toraxIns: parseFloat(document.getElementById("ev-p-toraxIns").value) || 0,
+          cintura,
+          abdome: parseFloat(document.getElementById("ev-p-abdome").value) || 0,
+          quadril,
+          pescoco: parseFloat(document.getElementById("ev-p-pescoco").value) || 0,
+          ombro: parseFloat(document.getElementById("ev-p-ombro").value) || 0
+        }
+      };
+
+      const btn = e.target.querySelector('[type="submit"]');
+      btn.disabled = true;
+      try {
+        await db.collection("alunos").doc(currentStudentId).collection("avaliacoes").add(evalData);
+        closeModal("modal-eval");
+        e.target.reset();
+        await loadEvaluations(currentStudentId);
+      } catch (err) {
+        console.error(err);
+        alert("Não foi possível salvar a avaliação. Verifique sua conexão e permissões. (" + (err.code || err.message) + ")");
+      } finally { btn.disabled = false; }
+    });
+
+    function formatDiffBadge(valBase, valCurr, unit = "", invertGood = false) {
+      const diff = +(valCurr - valBase).toFixed(2);
+      if (diff === 0) return `<span class="text-xs font-bold text-slate-400">0${unit} (estável)</span>`;
+      const sign = diff > 0 ? "+" : "";
+      const isGood = invertGood ? diff < 0 : diff > 0;
+      const colorClass = isGood ? "text-emerald-600" : "text-orange";
+      return `<span class="text-xs font-extrabold ${colorClass}">${sign}${diff.toFixed(1).replace('.', ',')}${unit}</span>`;
+    }
+
+    function renderComparison() {
+      const idxBase = parseInt(document.getElementById("eval-select-base").value) || 0;
+      const idxCurr = parseInt(document.getElementById("eval-select-curr").value) || 0;
+      const ev1 = currentEvaluations[idxBase];
+      const ev2 = currentEvaluations[idxCurr];
+      if (!ev1 || !ev2) return;
+
+      const d1 = formatDateShort(ev1.data);
+      const d2 = formatDateShort(ev2.data);
+      const d1Full = formatDateBR(ev1.data);
+      const d2Full = formatDateBR(ev2.data);
+
+      const sumDobras1 = Object.values(ev1.dobras || {}).reduce((a, b) => a + b, 0);
+      const sumDobras2 = Object.values(ev2.dobras || {}).reduce((a, b) => a + b, 0);
+
+      const container = document.getElementById("comparison-content");
+      container.innerHTML = `
+        <div class="bg-navy text-white rounded-2xl p-5 card-shadow border-b-4 border-orange">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-orange">Resumo Geral de Evolução</span>
+            <span class="text-[11px] bg-white/10 px-2.5 py-0.5 rounded-full">${d1Full} ➔ ${d2Full}</span>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div class="bg-navy-dark p-3 rounded-xl">
+              <div class="text-[11px] text-slate-300">Peso Corporal</div>
+              <div class="text-base font-extrabold mt-0.5">${ev2.peso.toFixed(1).replace('.', ',')} kg</div>
+              <div class="mt-0.5">${formatDiffBadge(ev1.peso, ev2.peso, "kg", true)}</div>
+            </div>
+            <div class="bg-navy-dark p-3 rounded-xl">
+              <div class="text-[11px] text-slate-300">Massa Gorda</div>
+              <div class="text-base font-extrabold mt-0.5">${ev2.massaGorda.toFixed(1).replace('.', ',')}%</div>
+              <div class="mt-0.5">${formatDiffBadge(ev1.massaGorda, ev2.massaGorda, "%", true)}</div>
+            </div>
+            <div class="bg-navy-dark p-3 rounded-xl">
+              <div class="text-[11px] text-slate-300">Massa Magra</div>
+              <div class="text-base font-extrabold mt-0.5">${ev2.massaMagra.toFixed(1).replace('.', ',')}%</div>
+              <div class="mt-0.5">${formatDiffBadge(ev1.massaMagra, ev2.massaMagra, "%", false)}</div>
+            </div>
+            <div class="bg-navy-dark p-3 rounded-xl">
+              <div class="text-[11px] text-slate-300">Somatório Dobras</div>
+              <div class="text-base font-extrabold mt-0.5">${sumDobras2.toFixed(1).replace('.', ',')} mm</div>
+              <div class="mt-0.5">${formatDiffBadge(sumDobras1, sumDobras2, "mm", true)}</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          ${buildChartCard("PESO", "Classificação (kg)", "chart-peso", ev1.peso, ev2.peso, "kg", d1Full, true)}
+          ${buildChartCard("MASSA GORDA (%)", "Composição Corporal", "chart-gorda", ev1.massaGorda, ev2.massaGorda, "%", d1Full, true)}
+          ${buildChartCard("MASSA MAGRA (%)", "Composição Corporal", "chart-magra", ev1.massaMagra, ev2.massaMagra, "%", d1Full, false)}
+          ${buildChartCard("IMC", "Índice de Massa Corporal", "chart-imc", ev1.imc, ev2.imc, "", d1Full, true)}
+          ${buildChartCard("IAC", "Índice de Adiposidade Corporal", "chart-iac", ev1.iac, ev2.iac, "%", d1Full, true)}
+          ${buildChartCard("RCQ", "Relação Cintura x Quadril", "chart-rcq", ev1.rcq, ev2.rcq, "", d1Full, true)}
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 card-shadow">
+          <h3 class="text-sm font-extrabold text-navy uppercase">Dobras Cutâneas</h3>
+          <p class="text-xs text-slate-500 mb-4">Medidas em milímetros (mm)</p>
+
+          <div class="text-xs font-extrabold text-orange uppercase mb-2 flex items-center gap-1.5">💪 Superiores</div>
+          ${buildComparisonTable([
+            ["Subescapular", ev1.dobras?.subescapular, ev2.dobras?.subescapular, true],
+            ["Tríceps", ev1.dobras?.triceps, ev2.dobras?.triceps, true],
+            ["Bíceps", ev1.dobras?.biceps, ev2.dobras?.biceps, true],
+            ["Tórax", ev1.dobras?.torax, ev2.dobras?.torax, true],
+            ["Axilar média", ev1.dobras?.axilar, ev2.dobras?.axilar, true],
+            ["Supra ilíaca", ev1.dobras?.suprailiaca, ev2.dobras?.suprailiaca, true],
+            ["Abdominal", ev1.dobras?.abdominal, ev2.dobras?.abdominal, true]
+          ], d1, d2)}
+
+          <div class="text-xs font-extrabold text-orange uppercase mt-5 mb-2 flex items-center gap-1.5">🦵 Inferiores</div>
+          ${buildComparisonTable([
+            ["Coxa medial", ev1.dobras?.coxa, ev2.dobras?.coxa, true],
+            ["Panturrilha medial", ev1.dobras?.panturrilha, ev2.dobras?.panturrilha, true]
+          ], d1, d2)}
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 card-shadow">
+          <h3 class="text-sm font-extrabold text-navy uppercase">Diâmetros</h3>
+          <p class="text-xs text-slate-500 mb-4">Medidas em centímetros (cm)</p>
+          ${buildComparisonTable([
+            ["Biestilóide do punho", ev1.diametros?.punho, ev2.diametros?.punho, false],
+            ["Biepicôndilo do fêmur", ev1.diametros?.femur, ev2.diametros?.femur, false]
+          ], d1, d2)}
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 card-shadow">
+          <h3 class="text-sm font-extrabold text-navy uppercase">Perímetros / Circunferências</h3>
+          <p class="text-xs text-slate-500 mb-4">Medidas em centímetros (cm)</p>
+
+          <div class="text-xs font-extrabold text-orange uppercase mb-2">💪 Membros Superiores</div>
+          ${buildComparisonTable([
+            ["Braço relaxado E", ev1.perimetros?.bracoRelE, ev2.perimetros?.bracoRelE, false],
+            ["Braço relaxado D", ev1.perimetros?.bracoRelD, ev2.perimetros?.bracoRelD, false],
+            ["Braço contraído E", ev1.perimetros?.bracoConE, ev2.perimetros?.bracoConE, false],
+            ["Braço contraído D", ev1.perimetros?.bracoConD, ev2.perimetros?.bracoConD, false],
+            ["Antebraço E", ev1.perimetros?.antebracoE, ev2.perimetros?.antebracoE, false],
+            ["Antebraço D", ev1.perimetros?.antebracoD, ev2.perimetros?.antebracoD, false]
+          ], d1, d2)}
+
+          <div class="text-xs font-extrabold text-orange uppercase mt-5 mb-2">🦵 Membros Inferiores</div>
+          ${buildComparisonTable([
+            ["Coxa E", ev1.perimetros?.coxaE, ev2.perimetros?.coxaE, false],
+            ["Coxa D", ev1.perimetros?.coxaD, ev2.perimetros?.coxaD, false],
+            ["Panturrilha E", ev1.perimetros?.panturrilhaE, ev2.perimetros?.panturrilhaE, false],
+            ["Panturrilha D", ev1.perimetros?.panturrilhaD, ev2.perimetros?.panturrilhaD, false]
+          ], d1, d2)}
+
+          <div class="text-xs font-extrabold text-orange uppercase mt-5 mb-2">👕 Tronco</div>
+          ${buildComparisonTable([
+            ["Tórax relaxado", ev1.perimetros?.toraxRel, ev2.perimetros?.toraxRel, false],
+            ["Tórax inspirado", ev1.perimetros?.toraxIns, ev2.perimetros?.toraxIns, false],
+            ["Cintura", ev1.perimetros?.cintura, ev2.perimetros?.cintura, true],
+            ["Abdome", ev1.perimetros?.abdome, ev2.perimetros?.abdome, true],
+            ["Quadril", ev1.perimetros?.quadril, ev2.perimetros?.quadril, false]
+          ], d1, d2)}
+
+          <div class="text-xs font-extrabold text-orange uppercase mt-5 mb-2">📏 Outros</div>
+          ${buildComparisonTable([
+            ["Pescoço", ev1.perimetros?.pescoco, ev2.perimetros?.pescoco, false],
+            ["Ombro", ev1.perimetros?.ombro, ev2.perimetros?.ombro, false]
+          ], d1, d2)}
+        </div>
+      `;
+
+      renderLineChart("chart-peso", [d1Full, d2Full], [ev1.peso, ev2.peso]);
+      renderLineChart("chart-gorda", [d1Full, d2Full], [ev1.massaGorda, ev2.massaGorda]);
+      renderLineChart("chart-magra", [d1Full, d2Full], [ev1.massaMagra, ev2.massaMagra]);
+      renderLineChart("chart-imc", [d1Full, d2Full], [ev1.imc, ev2.imc]);
+      renderLineChart("chart-iac", [d1Full, d2Full], [ev1.iac, ev2.iac]);
+      renderLineChart("chart-rcq", [d1Full, d2Full], [ev1.rcq, ev2.rcq]);
+    }
+
+    function buildChartCard(title, subtitle, canvasId, v1, v2, unit, refDate, invertGood) {
+      return `
+        <div class="bg-white rounded-2xl p-4 card-shadow">
+          <div class="flex items-start justify-between gap-2 mb-2">
+            <div>
+              <h4 class="text-xs font-extrabold text-navy uppercase">${title}</h4>
+              <p class="text-[11px] text-slate-500">${subtitle}</p>
+            </div>
+            <div class="text-right shrink-0">
+              ${formatDiffBadge(v1, v2, unit, invertGood)}
+              <span class="block text-[10px] text-slate-400">em relação a ${refDate}</span>
+            </div>
+          </div>
+          <div class="h-40 sm:h-48 w-full">
+            <canvas id="${canvasId}"></canvas>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderLineChart(canvasId, labels, values) {
+      if (chartInstances[canvasId]) chartInstances[canvasId].destroy();
+      const ctx = document.getElementById(canvasId);
+      if (!ctx) return;
+
+      chartInstances[canvasId] = new Chart(ctx, {
+        type: "line",
+        data: {
+          labels,
+          datasets: [{
+            data: values,
+            borderColor: "#1B365D",
+            backgroundColor: "#E87722",
+            pointBackgroundColor: "#E87722",
+            pointBorderColor: "#1B365D",
+            pointRadius: 5,
+            borderWidth: 3,
+            tension: 0.1
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { grid: { color: "#F1F5F9" }, ticks: { font: { size: 10 } } },
+            x: { grid: { display: false }, ticks: { font: { size: 10, weight: "bold" } } }
+          }
+        }
+      });
+    }
+
+    function buildComparisonTable(rows, d1, d2) {
+      const rowsHtml = rows.map(([label, v1 = 0, v2 = 0, invertGood]) => {
+        const diff = +(v2 - v1).toFixed(1);
+        const sign = diff > 0 ? "+" : "";
+        let diffColor = "text-slate-400";
+        if (diff !== 0) {
+          const isGood = invertGood ? diff < 0 : diff > 0;
+          diffColor = isGood ? "text-emerald-600" : "text-orange";
+        }
+        return `
+          <tr class="zebra-row border-b border-slate-100">
+            <td class="py-2 px-2 font-semibold text-slate-700 text-xs">${label}</td>
+            <td class="py-2 px-2 text-center font-bold text-navy text-xs">${Number(v1).toFixed(1).replace('.', ',')}</td>
+            <td class="py-2 px-2 text-center font-extrabold text-navy text-xs bg-orange/5">${Number(v2).toFixed(1).replace('.', ',')}</td>
+            <td class="py-2 px-2 text-right font-extrabold text-xs ${diffColor}">${diff === 0 ? "0,0" : sign + diff.toFixed(1).replace('.', ',')}</td>
+          </tr>
+        `;
+      }).join("");
+
+      return `
+        <div class="overflow-x-auto rounded-xl border border-slate-200">
+          <table class="w-full border-collapse">
+            <thead>
+              <tr class="bg-navy text-white text-[11px] uppercase">
+                <th class="py-2 px-2 text-left font-bold">Item Avaliado</th>
+                <th class="py-2 px-2 text-center font-bold">${d1}</th>
+                <th class="py-2 px-2 text-center font-bold text-orange">${d2}</th>
+                <th class="py-2 px-2 text-right font-bold">Evolução</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+            <tfoot>
+              <tr class="bg-slate-100 text-[10px] font-bold text-slate-500">
+                <td class="py-1.5 px-2">Data da avaliação</td>
+                <td class="py-1.5 px-2 text-center">${d1}</td>
+                <td class="py-1.5 px-2 text-center">${d2}</td>
+                <td class="py-1.5 px-2 text-right">Diferença</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      `;
+    }
+
+    async function ensureAllStudentsDataForReport() {
+      if (authRole !== "admin") return;
+      const scope = document.getElementById("rep-scope").value;
+      if (scope !== "all") return;
+      for (const st of studentsList) {
+        if (!allStudentsAccessMap[st.id]) {
+          try {
+            const snap = await db.collection("alunos").doc(st.id).collection("acessos").orderBy("criadoEm", "desc").get();
+            allStudentsAccessMap[st.id] = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          } catch (e) { allStudentsAccessMap[st.id] = []; }
+        }
+        if (!allStudentsPaymentsMap[st.id]) {
+          try {
+            const snap = await db.collection("alunos").doc(st.id).collection("pagamentos").orderBy("data", "desc").get();
+            allStudentsPaymentsMap[st.id] = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          } catch (e) { allStudentsPaymentsMap[st.id] = []; }
+        }
+      }
+    }
+
+    function inDateRange(dateStr, fromStr, toStr) {
+      if (!dateStr) return true;
+      if (fromStr && dateStr < fromStr) return false;
+      if (toStr && dateStr > toStr) return false;
+      return true;
+    }
+
+    async function renderReport() {
+      const out = document.getElementById("report-output");
+      if (!out) return;
+      const type = document.getElementById("rep-type").value;
+      const scope = authRole === "admin" ? document.getElementById("rep-scope").value : "selected";
+      const fromStr = document.getElementById("rep-from").value;
+      const toStr = document.getElementById("rep-to").value;
+
+      await ensureAllStudentsDataForReport();
+
+      const targetStudents = scope === "all"
+        ? studentsList
+        : studentsList.filter(s => s.id === currentStudentId);
+
+      if (!targetStudents.length) {
+        out.innerHTML = `<p class="text-xs text-slate-500">Selecione ou cadastre um aluno para gerar o relatório.</p>`;
+        return;
+      }
+
+      const accessRows = [];
+      const paymentRows = [];
+
+      for (const st of targetStudents) {
+        const logs = st.id === currentStudentId ? currentAccessLogs : (allStudentsAccessMap[st.id] || []);
+        logs.filter(a => inDateRange(a.data, fromStr, toStr)).forEach(a => {
+          accessRows.push({ aluno: st.nome, ...a });
+        });
+
+        const pays = st.id === currentStudentId ? currentPayments : (allStudentsPaymentsMap[st.id] || []);
+        pays.filter(p => inDateRange(p.data, fromStr, toStr)).forEach(p => {
+          paymentRows.push({ aluno: st.nome, ...p });
+        });
+      }
+
+      const totalPaid = paymentRows.filter(p => p.status === "Pago").reduce((s, p) => s + (Number(p.valor) || 0), 0);
+      const totalPending = paymentRows.filter(p => p.status !== "Pago").reduce((s, p) => s + (Number(p.valor) || 0), 0);
+
+      const headerBlock = `
+        <div class="border-b-2 border-navy pb-3 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div class="text-[11px] font-extrabold uppercase text-orange">MR - Centro de Desenvolvimento e Aperfeiçoamento Motor</div>
+            <h3 class="text-base font-extrabold text-navy uppercase">
+              ${type === "frequencia" ? "Relatório de Frequência (Check-in / Check-out)" :
+                type === "pagamentos" ? "Relatório Financeiro de Pagamentos" :
+                type === "evolucao" ? "Relatório de Evolução Física" :
+                "Relatório Consolidado do Aluno"}
+            </h3>
+            <p class="text-xs text-slate-500">
+              Escopo: <strong>${scope === "all" ? "Todos os Alunos" : esc(targetStudents[0].nome)}</strong>
+              ${fromStr || toStr ? ` • Período: ${fromStr ? formatDateBR(fromStr) : "Início"} até ${toStr ? formatDateBR(toStr) : "Hoje"}` : ""}
+            </p>
+          </div>
+          <div class="text-xs text-slate-500">Emitido em ${new Date().toLocaleDateString("pt-BR")}</div>
+        </div>
+      `;
+
+      let bodyHtml = "";
+
+      if (type === "frequencia" || type === "geral") {
+        bodyHtml += `
+          <div>
+            <h4 class="text-xs font-extrabold uppercase text-navy mb-2">Frequência e Acessos (${accessRows.length} registro(s))</h4>
+            ${accessRows.length ? `
+              <div class="overflow-x-auto rounded-xl border border-slate-200">
+                <table class="w-full border-collapse text-left text-xs">
+                  <thead>
+                    <tr class="bg-navy text-white text-[11px] uppercase">
+                      <th class="py-2 px-3">Aluno</th>
+                      <th class="py-2 px-3">Data</th>
+                      <th class="py-2 px-3">Check-in</th>
+                      <th class="py-2 px-3">Check-out</th>
+                      <th class="py-2 px-3">Duração</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${accessRows.map(r => `
+                      <tr class="zebra-row border-b border-slate-100">
+                        <td class="py-2 px-3 font-bold text-navy">${esc(r.aluno)}</td>
+                        <td class="py-2 px-3">${formatDateBR(r.data)}</td>
+                        <td class="py-2 px-3">${esc(r.horaEntrada || "—")}</td>
+                        <td class="py-2 px-3">${esc(r.horaSaida || "Em aberto")}</td>
+                        <td class="py-2 px-3">${r.duracaoMin ? `${esc(r.duracaoMin)} min` : "—"}</td>
+                      </tr>
+                    `).join("")}
+                  </tbody>
+                </table>
+              </div>
+            ` : `<p class="text-xs text-slate-500 bg-slate-50 p-3 rounded-xl">Nenhum acesso no filtro selecionado.</p>`}
+          </div>
+        `;
+      }
+
+      if (type === "pagamentos" || type === "geral") {
+        bodyHtml += `
+          <div class="mt-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <h4 class="text-xs font-extrabold uppercase text-navy">Pagamentos (${paymentRows.length} lançamento(s))</h4>
+              <div class="text-xs font-bold">
+                <span class="text-emerald-700 mr-3">Pago: ${formatCurrencyBRL(totalPaid)}</span>
+                <span class="text-orange">Pendente: ${formatCurrencyBRL(totalPending)}</span>
+              </div>
+            </div>
+            ${paymentRows.length ? `
+              <div class="overflow-x-auto rounded-xl border border-slate-200">
+                <table class="w-full border-collapse text-left text-xs">
+                  <thead>
+                    <tr class="bg-navy text-white text-[11px] uppercase">
+                      <th class="py-2 px-3">Aluno</th>
+                      <th class="py-2 px-3">Data</th>
+                      <th class="py-2 px-3">Referência</th>
+                      <th class="py-2 px-3">Forma</th>
+                      <th class="py-2 px-3 text-right">Valor</th>
+                      <th class="py-2 px-3 text-center">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${paymentRows.map(p => `
+                      <tr class="zebra-row border-b border-slate-100">
+                        <td class="py-2 px-3 font-bold text-navy">${esc(p.aluno)}</td>
+                        <td class="py-2 px-3">${formatDateBR(p.data)}</td>
+                        <td class="py-2 px-3">${esc(p.referencia)}</td>
+                        <td class="py-2 px-3">${esc(p.metodo || "—")}</td>
+                        <td class="py-2 px-3 text-right font-extrabold">${formatCurrencyBRL(p.valor)}</td>
+                        <td class="py-2 px-3 text-center font-bold ${p.status === "Pago" ? "text-emerald-700" : "text-red-600"}">${esc(p.status)}</td>
+                      </tr>
+                    `).join("")}
+                  </tbody>
+                </table>
+              </div>
+            ` : `<p class="text-xs text-slate-500 bg-slate-50 p-3 rounded-xl">Nenhum pagamento no filtro selecionado.</p>`}
+          </div>
+        `;
+      }
+
+      if (type === "evolucao" || type === "geral") {
+        const st = studentsList.find(s => s.id === currentStudentId);
+        const filteredEvals = currentEvaluations.filter(e => inDateRange(e.data, fromStr, toStr));
+        bodyHtml += `
+          <div class="mt-4">
+            <h4 class="text-xs font-extrabold uppercase text-navy mb-2">Avaliações Físicas (${st ? esc(st.nome) : "Aluno"} • ${filteredEvals.length} registro(s))</h4>
+            ${filteredEvals.length ? `
+              <div class="overflow-x-auto rounded-xl border border-slate-200">
+                <table class="w-full border-collapse text-left text-xs">
+                  <thead>
+                    <tr class="bg-navy text-white text-[11px] uppercase">
+                      <th class="py-2 px-3">Data</th>
+                      <th class="py-2 px-3 text-center">Peso (kg)</th>
+                      <th class="py-2 px-3 text-center">IMC</th>
+                      <th class="py-2 px-3 text-center">Massa Gorda (%)</th>
+                      <th class="py-2 px-3 text-center">Massa Magra (%)</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${filteredEvals.map(ev => `
+                      <tr class="zebra-row border-b border-slate-100">
+                        <td class="py-2 px-3 font-bold text-navy">${formatDateBR(ev.data)}</td>
+                        <td class="py-2 px-3 text-center">${Number(ev.peso).toFixed(1).replace(".", ",")}</td>
+                        <td class="py-2 px-3 text-center">${esc(ev.imc || "—")}</td>
+                        <td class="py-2 px-3 text-center">${Number(ev.massaGorda).toFixed(1).replace(".", ",")}%</td>
+                        <td class="py-2 px-3 text-center">${Number(ev.massaMagra).toFixed(1).replace(".", ",")}%</td>
+                      </tr>
+                    `).join("")}
+                  </tbody>
+                </table>
+              </div>
+            ` : `<p class="text-xs text-slate-500 bg-slate-50 p-3 rounded-xl">Nenhuma avaliação no período selecionado.</p>`}
+          </div>
+        `;
+      }
+
+      out.innerHTML = headerBlock + bodyHtml;
+    }
+
+    function printReportView() {
+      switchTab("relatorios");
+      setTimeout(() => window.print(), 150);
+    }
+
+    async function exportReportCSV() {
+      await ensureAllStudentsDataForReport();
+      const scope = authRole === "admin" ? document.getElementById("rep-scope").value : "selected";
+      const fromStr = document.getElementById("rep-from").value;
+      const toStr = document.getElementById("rep-to").value;
+      const targetStudents = scope === "all" ? studentsList : studentsList.filter(s => s.id === currentStudentId);
+
+      const lines = [["Categoria", "Aluno", "Data", "Descricao/Referencia", "Detalhe1", "Detalhe2", "Status"].join(";")];
+
+      for (const st of targetStudents) {
+        const logs = (st.id === currentStudentId ? currentAccessLogs : (allStudentsAccessMap[st.id] || []))
+          .filter(a => inDateRange(a.data, fromStr, toStr));
+        logs.forEach(a => {
+          lines.push(["Frequencia", st.nome, a.data, "Check-in/Check-out", a.horaEntrada || "", a.horaSaida || "", a.duracaoMin ? `${a.duracaoMin} min` : "Aberto"]
+            .map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(";"));
+        });
+
+        const pays = (st.id === currentStudentId ? currentPayments : (allStudentsPaymentsMap[st.id] || []))
+          .filter(p => inDateRange(p.data, fromStr, toStr));
+        pays.forEach(p => {
+          lines.push(["Pagamento", st.nome, p.data, p.referencia || "", Number(p.valor || 0).toFixed(2).replace(".", ","), p.metodo || "", p.status || ""]
+            .map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(";"));
+        });
+      }
+
+      const blob = new Blob(["﻿" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `Relatorio_MR_${todayISO()}.csv`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function sendReportWhatsApp() {
+      const st = studentsList.find(s => s.id === currentStudentId);
+      const paidSum = currentPayments.filter(p => p.status === "Pago").reduce((s, p) => s + (Number(p.valor) || 0), 0);
+      const msg = [
+        "*Relatório MR - Aperfeiçoamento Motor*",
+        st ? `Aluno: ${st.nome}` : "Relatório Geral",
+        `Total de Acessos: ${currentAccessLogs.length}`,
+        `Total Pago: ${formatCurrencyBRL(paidSum)}`,
+        `Situação: ${st?.statusPagamento || "Em dia"}`
+      ].join("\n");
+      const w = window.open("https://wa.me/?text=" + encodeURIComponent(msg), "_blank");
+      if (w) w.opener = null;
+    }
+
+    function switchTab(tabName) {
+      if (authRole === "student" && ["home", "perfil", "treino"].includes(tabName)) {
+        tabName = "aluno";
+      }
+
+      ["home", "aluno", "avaliacoes", "perfil", "treino", "pagamentos", "relatorios", "menu"].forEach(t => {
+        const el = document.getElementById("tab-" + t);
+        if (el) el.classList.add("hidden");
+        const navBtn = document.getElementById("nav-" + t);
+        if (navBtn) {
+          navBtn.classList.remove("text-orange", "font-bold");
+          navBtn.classList.add("text-slate-500", "font-semibold");
+        }
+      });
+
+      const activeEl = document.getElementById("tab-" + tabName);
+      if (activeEl) activeEl.classList.remove("hidden");
+      const activeNav = document.getElementById("nav-" + tabName);
+      if (activeNav) {
+        activeNav.classList.remove("text-slate-500", "font-semibold");
+        activeNav.classList.add("text-orange", "font-bold");
+      }
+      window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      if (tabName === "avaliacoes" || tabName === "aluno") {
+        Object.values(chartInstances).forEach(c => c.resize());
+      }
+      if (tabName === "relatorios") renderReport();
+    }
+
+    function openNewStudentModal() {
+      if (authRole !== "admin") return;
+      document.getElementById("modal-student").classList.remove("hidden");
+    }
+
+    function openModuleInfo(title, desc) {
+      document.getElementById("mod-title").textContent = title;
+      document.getElementById("mod-desc").textContent = desc;
+      document.getElementById("modal-module").classList.remove("hidden");
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add("hidden");
+    }
+
+    function formatDateBR(isoDate) {
+      if (!isoDate) return "";
+      const [y, m, d] = isoDate.split("-");
+      return esc(`${d}/${m}/${y}`);
+    }
+
+    function formatDateShort(isoDate) {
+      if (!isoDate) return "";
+      const [y, m, d] = isoDate.split("-");
+      return esc(`${d}/${m}`);
+    }
+
+    const MODAL_IDS = ["modal-student", "modal-eval", "modal-module"];
+    const syncScrollLock = () => document.body.classList.toggle(
+      "modal-open", MODAL_IDS.some(id => !document.getElementById(id).classList.contains("hidden"))
+    );
+    MODAL_IDS.forEach(id => {
+      new MutationObserver(syncScrollLock).observe(document.getElementById(id), { attributes: true, attributeFilter: ["class"] });
+    });
+    const modalInfo = document.getElementById("modal-module");
+    modalInfo.addEventListener("click", e => { if (e.target === modalInfo) closeModal("modal-module"); });
+    document.addEventListener("keydown", e => { if (e.key === "Escape") closeModal("modal-module"); });
+
+    if (matchMedia("(pointer: coarse)").matches) {
+      const navBar = document.querySelector(".nav-bar");
+      document.addEventListener("focusin", e => { if (navBar && e.target.matches("input, textarea")) navBar.style.display = "none"; });
+      document.addEventListener("focusout", () => setTimeout(() => {
+        if (navBar && !document.activeElement?.matches("input, textarea")) navBar.style.display = "";
+      }, 50));
+    }
+
+    [["login-email", 254], ["login-password", 128], ["student-login-user", 60], ["student-login-password", 64], ["ql-name", 100], ["ql-username", 60], ["ql-password", 64], ["ql-phone", 30], ["home-st-name", 100], ["home-st-username", 60], ["home-st-password", 64], ["home-st-goal", 300], ["st-name", 100], ["st-username", 60], ["st-password", 64], ["st-phone", 30], ["st-goal", 300], ["training-notes-input", 10000], ["pay-ref", 120], ["pay-notes", 200]]
+      .forEach(([id, n]) => { const el = document.getElementById(id); if (el) el.maxLength = n; });
+    document.getElementById("login-email").setAttribute("autocomplete", "username");
+    document.getElementById("login-password").setAttribute("autocomplete", "current-password");
+    document.getElementById("student-login-user").setAttribute("autocomplete", "username");
+    document.getElementById("student-login-password").setAttribute("autocomplete", "current-password");
+    document.querySelectorAll("#form-new-eval input[type=number]").forEach(i => { i.min = 0; i.max = 500; });
+    [["ql-height", 0.5, 2.5], ["home-st-height", 0.5, 2.5], ["st-height", 0.5, 2.5], ["ev-peso", 1, 500], ["ev-altura", 0.5, 2.5], ["ev-gorda", 0, 100], ["ev-magra", 0, 100], ["ev-iac", 0, 100]]
+      .forEach(([id, mn, mx]) => { const i = document.getElementById(id); if (i) { i.min = mn; i.max = mx; } });
+
+    function clearSessionData() {
+      studentsList = []; currentStudentId = null; currentEvaluations = [];
+      currentAccessLogs = []; currentPayments = [];
+      allStudentsAccessMap = {}; allStudentsPaymentsMap = {};
+      isStudentViewMode = false; authRole = null; loggedStudentAccount = null;
+      Object.values(chartInstances).forEach(c => c.destroy());
+      chartInstances = {};
+      ["comparison-content", "profile-details-box", "global-student-select", "student-access-history", "admin-access-table", "payments-history-table", "report-output"]
+        .forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = ""; });
+      document.getElementById("training-notes-input").value = "";
+      ["form-home-new-student", "form-new-student", "form-new-eval", "form-new-payment", "login-form", "student-login-form", "quick-register-login-form"]
+        .forEach(id => { const f = document.getElementById(id); if (f) f.reset(); });
+      MODAL_IDS.forEach(id => closeModal(id));
+      setLoginMode("student");
+    }
+
+    const IDLE_LIMIT_MS = 30 * 60 * 1000;
+    const IDLE_EVENTS = ["click", "keydown", "touchstart", "scroll", "mousemove"];
+    let idleTimer = null;
+    const resetIdle = () => { clearTimeout(idleTimer); idleTimer = setTimeout(() => logoutUser(), IDLE_LIMIT_MS); };
+    function startIdleTimer() { IDLE_EVENTS.forEach(ev => window.addEventListener(ev, resetIdle, { passive: true })); resetIdle(); }
+    function stopIdleTimer() { clearTimeout(idleTimer); IDLE_EVENTS.forEach(ev => window.removeEventListener(ev, resetIdle)); }
+
+    function printComparison() {
+      const st = studentsList.find(s => s.id === currentStudentId);
+      if (!st || currentEvaluations.length === 0) return alert("Selecione um aluno com avaliações para gerar o PDF.");
+      document.getElementById("print-student").textContent = st.nome;
+      document.getElementById("print-date").textContent = "Emitido em " + new Date().toLocaleDateString("pt-BR");
+      const oldTitle = document.title;
+      const nomeArq = st.nome.normalize("NFD").replace(/[̀-ͯ]/g, "").trim().replace(/\s+/g, "_").replace(/[^\w-]/g, "");
+      document.title = "Evolucao_" + nomeArq + "_" + new Date().toLocaleDateString("en-CA");
+      window.addEventListener("afterprint", () => { document.title = oldTitle; }, { once: true });
+      Object.values(chartInstances).forEach(c => c.resize());
+      setTimeout(() => {
+        try { window.print(); }
+        catch (err) { document.title = oldTitle; alert("Seu navegador bloqueou a impressão nesta tela. Abra o sistema diretamente pelo endereço do site."); }
+      }, 150);
+    }
+
+    function sendWhatsApp() {
+      const st = studentsList.find(s => s.id === currentStudentId);
+      if (!st || currentEvaluations.length === 0) return alert("Selecione um aluno com avaliações para enviar.");
+      const ev1 = currentEvaluations[parseInt(document.getElementById("eval-select-base").value) || 0];
+      const ev2 = currentEvaluations[parseInt(document.getElementById("eval-select-curr").value) || 0];
+      if (!ev1 || !ev2) return alert("Escolha as duas avaliações para comparar.");
+      const f = n => (Number(n) || 0).toFixed(1).replace(".", ",");
+      const dif = (a, b, u) => { const x = (Number(b) || 0) - (Number(a) || 0); return (x > 0 ? "+" : "") + f(x) + u; };
+      const soma = ev => Object.values(ev.dobras || {}).reduce((a, b) => a + (Number(b) || 0), 0);
+      const msg = [
+        "*Evolução Física – " + st.nome + "*",
+        "Centro de Desenvolvimento e Aperfeiçoamento Motor",
+        "",
+        "Comparativo: " + formatDateBR(ev1.data) + " ➔ " + formatDateBR(ev2.data),
+        "Acessos registrados: " + currentAccessLogs.length,
+        "",
+        "• Peso: " + f(ev1.peso) + " kg ➔ " + f(ev2.peso) + " kg (" + dif(ev1.peso, ev2.peso, " kg") + ")",
+        "• Massa gorda: " + f(ev1.massaGorda) + "% ➔ " + f(ev2.massaGorda) + "% (" + dif(ev1.massaGorda, ev2.massaGorda, "%") + ")",
+        "• Massa magra: " + f(ev1.massaMagra) + "% ➔ " + f(ev2.massaMagra) + "% (" + dif(ev1.massaMagra, ev2.massaMagra, "%") + ")",
+        "• Somatório de dobras: " + f(soma(ev1)) + " mm ➔ " + f(soma(ev2)) + " mm (" + dif(soma(ev1), soma(ev2), " mm") + ")"
+      ].join("\n");
+      let tel = String(st.telefone || "").replace(/\D/g, "");
+      if (tel.length === 10 || tel.length === 11) tel = "55" + tel;
+      const destino = /^55\d{10,11}$/.test(tel) ? tel : "";
+      const w = window.open("https://wa.me/" + destino + "?text=" + encodeURIComponent(msg), "_blank");
+      if (w) w.opener = null;
+      else alert("O navegador bloqueou a abertura do WhatsApp. Permita pop-ups para este site e tente de novo.");
+    }
+  </script>
+</body>
+</html>
