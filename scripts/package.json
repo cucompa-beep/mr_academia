@@ -1,0 +1,11 @@
+{
+  "name": "mr-academia-scripts",
+  "private": true,
+  "scripts": {
+    "migrar": "node migrar-alunos.js",
+    "migrar:executar": "node migrar-alunos.js --executar"
+  },
+  "dependencies": {
+    "firebase-admin": "^12.7.0"
+  }
+}

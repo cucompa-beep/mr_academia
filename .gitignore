@@ -1,0 +1,6 @@
+node_modules/
+*.log
+.firebase/
+# Chave de conta de serviço usada pelo script de migração: NUNCA versionar.
+service-account*.json
+*-firebase-adminsdk-*.json

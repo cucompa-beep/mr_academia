@@ -1,0 +1,62 @@
+rules_version = '2';
+
+// Regras de acesso do sistema MR.
+// - Administrador: quem tem um documento em admins/{uid} (criado à mão no console).
+// - Aluno: o documento alunos/{uid} tem como ID o uid do próprio aluno no Firebase Auth.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    function isOwner(alunoId) {
+      return signedIn() && request.auth.uid == alunoId;
+    }
+
+    // Cada usuário só consegue checar se ele mesmo é admin. Ninguém escreve aqui pelo app.
+    match /admins/{uid} {
+      allow read: if isOwner(uid);
+      allow write: if false;
+    }
+
+    match /alunos/{alunoId} {
+      allow read: if isAdmin() || isOwner(alunoId);
+      allow create, delete: if isAdmin();
+
+      // O aluno só pode mexer nos campos de presença; o resto é do admin.
+      allow update: if isAdmin()
+        || (isOwner(alunoId)
+            && request.resource.data.diff(resource.data).affectedKeys()
+                 .hasOnly(['totalAcessos', 'ultimoAcesso', 'checkInAberto']));
+
+      // Check-in / check-out: o aluno registra os próprios acessos.
+      match /acessos/{acessoId} {
+        allow read: if isAdmin() || isOwner(alunoId);
+        allow create, update: if isAdmin() || isOwner(alunoId);
+        allow delete: if isAdmin();
+      }
+
+      // Avaliações e pagamentos: aluno só lê.
+      match /avaliacoes/{avaliacaoId} {
+        allow read: if isAdmin() || isOwner(alunoId);
+        allow write: if isAdmin();
+      }
+
+      match /pagamentos/{pagamentoId} {
+        allow read: if isAdmin() || isOwner(alunoId);
+        allow write: if isAdmin();
+      }
+    }
+
+    // Qualquer outra coleção fica fechada.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
